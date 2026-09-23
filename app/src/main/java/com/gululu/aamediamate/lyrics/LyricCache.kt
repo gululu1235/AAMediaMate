@@ -5,11 +5,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
 object LyricCache {
+    // Bounded lock stripes coalesce simultaneous AA/web fetches without an unbounded key map.
+    private val fetchLocks = Array(32) { Mutex() }
     // Raw text keeps simplified/traditional conversion independent of the cache.
     private val memoryCache = object : LinkedHashMap<String, String>(32, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 64
@@ -25,6 +28,11 @@ object LyricCache {
 
     /** Loads lyrics without holding the storage lock during network IO. */
     suspend fun getOrFetchLyrics(context: Context, title: String, artist: String, duration: String): List<LyricLine> =
+        fetchLocks[(LyricsStorage.keyFor(title, artist).hashCode() and Int.MAX_VALUE) % fetchLocks.size].withLock {
+            loadLyrics(context, title, artist, duration)
+        }
+
+    private suspend fun loadLyrics(context: Context, title: String, artist: String, duration: String): List<LyricLine> =
         withContext(Dispatchers.IO) {
             val key = LyricsStorage.keyFor(title, artist)
             var revision = 0L

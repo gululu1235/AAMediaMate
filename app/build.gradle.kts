@@ -89,6 +89,7 @@ dependencies {
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
+    implementation(libs.nanohttpd)
     implementation("com.github.houbb:opencc4j:1.6.0")
     implementation(libs.androidx.runtime.livedata)
     implementation("com.android.billingclient:billing:9.1.0")

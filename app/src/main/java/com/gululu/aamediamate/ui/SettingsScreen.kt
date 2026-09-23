@@ -30,7 +30,8 @@ fun SettingsScreen(
     onNavigateToLyricsSettings: () -> Unit = {},
     onNavigateToBridgedApps: () -> Unit = {},
     onNavigateToDisplaySettings: () -> Unit = {},
-    onNavigateToDiagnosticLogs: () -> Unit = {}
+    onNavigateToDiagnosticLogs: () -> Unit = {},
+    onNavigateToTesla: () -> Unit = {}
 ) {
     BackHandler {
         onBack()
@@ -133,6 +134,10 @@ fun SettingsScreen(
             }
 
             // Display Settings Button
+            OutlinedButton(onClick = onNavigateToTesla, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.tesla_title))
+            }
+
             OutlinedButton(
                 onClick = onNavigateToDisplaySettings,
                 modifier = Modifier.fillMaxWidth()

@@ -49,6 +49,8 @@ object SettingsManager {
             put(KEY_SHOW_NEXT_LYRIC_LINE, getShowNextLyricLine(context))
             put(KEY_SHOW_SOURCE_APP, getShowSourceApp(context))
             put(KEY_LYRICS_TIMING_OFFSET, getLyricsTimingOffset(context))
+            (com.gululu.aamediamate.tesla.TeslaSettings.BOOLEAN_KEYS + setOf("tesla_offset_ms", "tesla_port"))
+                .forEach { key -> prefs.all[key]?.let { put(key, it) } }
 
             if (includeSecrets) {
                 put(KEY_API_KEY, getApiKey(context))
@@ -61,6 +63,12 @@ object SettingsManager {
         val settings = validateBackupSettings(source)
         val editor = getPrefs(context).edit()
         editor.apply {
+            com.gululu.aamediamate.tesla.TeslaSettings.BOOLEAN_KEYS.forEach { key ->
+                settings.optBooleanOrNull(key)?.let { putBoolean(key, it) }
+            }
+            listOf("tesla_offset_ms", "tesla_port").forEach { key ->
+                settings.optIntOrNull(key)?.let { putInt(key, it) }
+            }
             settings.optBooleanOrNull(KEY_LYRICS_ENABLED)?.let { putBoolean(KEY_LYRICS_ENABLED, it) }
             settings.optBooleanOrNull(KEY_SIMPLIFY)?.let { putBoolean(KEY_SIMPLIFY, it) }
             settings.optBooleanOrNull(KEY_IGNORE_NATIVE_AUTO_APPS)?.let { putBoolean(KEY_IGNORE_NATIVE_AUTO_APPS, it) }
@@ -110,10 +118,10 @@ object SettingsManager {
         getPrefs(context).unregisterOnSharedPreferenceChangeListener(listener)
     }
 
-    internal fun affectsPlayback(key: String?): Boolean = key != KEY_LANGUAGE
+    internal fun affectsPlayback(key: String?): Boolean = key != KEY_LANGUAGE && key?.startsWith("tesla_") != true
 
     internal fun playbackSettingsSignature(context: Context): String {
-        val settings = getPrefs(context).all.toSortedMap().filterKeys { it != KEY_BRIDGED_APPS && it != KEY_LANGUAGE }
+        val settings = getPrefs(context).all.toSortedMap().filterKeys { it != KEY_BRIDGED_APPS && affectsPlayback(it) }
         val apps = getBridgedApps(context).sortedBy { it.packageName }.map {
             listOf(it.packageName, it.lyricsEnabled, it.headUnitControlEnabled, it.swapRewindFastForward)
         }

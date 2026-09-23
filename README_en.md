@@ -22,6 +22,16 @@ It's official now -- AAMediaMate is public available in [Google Play](https://pl
 
 ## ⚠️ Usage & Limitations
 
+### Tesla browser display (experimental)
+
+Open **Settings → Tesla browser display** and enable it manually; it is off by default. Grant notification access, enable the phone hotspot, connect the car, then open the displayed address and enter the six-digit pairing code. The page shows artwork and large scrolling lyrics from the music app on your phone, with font size, artwork, auto-follow, and lyric-delay settings. Audio continues through the existing output, such as Bluetooth.
+
+To test private-address restrictions, stop sharing, enable **Local virtual address (experimental)**, start sharing and approve the Android VPN prompt. After binding, use `http://100.127.77.1:8765` (or the selected port) from a car connected to the phone hotspot. This creates a local interface with a single-host route, without a remote VPN, DNS, certificates or cloud relay. Only one Android VPN can be active. Stopping sharing or revoking permission releases the interface; it never restarts automatically.
+
+Hotspot routing to this interface and Tesla HTTP support still require vehicle testing. This mode does not solve any HTTPS requirement. The separate offline compatibility option discovers existing CGNAT/CLAT addresses instead of creating one. The phone-only preview is not a car address. Per-address TCP/page/pairing/stream stages and `Tesla` diagnostic logs help locate failures; a listener starting is not evidence of vehicle connectivity.
+
+Stopping sharing or resetting pairing disconnects viewers. Codes expire after ten minutes or one successful pairing. Running state and credentials are never restored from backups. This feature works independently of Android Auto and does not read the car's native music player.
+
 - This app is primarily designed to **bridge music apps that don't support Android Auto**, such as Youtube, QQ Music, NetEase Cloud Music.  
   It can still work with apps that already support Android Auto (e.g., YouTube Music) by disabling "Ignore Native Android Auto Players" in settings.
 

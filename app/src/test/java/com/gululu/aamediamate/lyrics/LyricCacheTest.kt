@@ -86,4 +86,19 @@ class LyricCacheTest {
         assertTrue(fetching.await().isEmpty())
         assertFalse(File(directory, "$key.lrt").exists())
     }
+
+    @Test fun concurrentDisplaysShareOneProviderFetch() = runTest {
+        val started = CompletableDeferred<Unit>()
+        val response = CompletableDeferred<String>()
+        coEvery { LyricsManager.getLyricsLrt(any(), any(), any(), any()) } coAnswers {
+            started.complete(Unit)
+            response.await()
+        }
+        val first = async { LyricCache.getOrFetchLyrics(context, "Shared", "Artist", "100") }
+        started.await()
+        val second = async { LyricCache.getOrFetchLyrics(context, "Shared", "Artist", "100") }
+        response.complete("[00:00]shared")
+        assertEquals(first.await(), second.await())
+        coVerify(exactly = 1) { LyricsManager.getLyricsLrt(any(), "Shared", "Artist", "100") }
+    }
 }

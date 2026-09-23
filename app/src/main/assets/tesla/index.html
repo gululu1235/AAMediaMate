@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>MediaBridge</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/timeline.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><span class="brand">MediaBridge <span class="tag">LIVE LYRICS</span></span><span id="connection" role="status"></span></header>
+  <section id="pairing" class="pairing" hidden>
+    <div class="pair-card">
+      <p class="eyebrow">MEDIABRIDGE</p>
+      <h1 id="pair-title">Connect your phone</h1>
+      <p id="pair-help">Enter the six-digit code shown in Tesla browser display settings on your phone.</p>
+      <form id="pair-form">
+        <label for="code" id="code-label">Pairing code</label>
+        <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required>
+        <button id="pair-button" type="submit">Connect</button>
+      </form>
+      <p id="pair-error" role="alert"></p>
+    </div>
+  </section>
+  <main id="player" hidden>
+    <aside class="song">
+      <div class="cover"><div id="placeholder" aria-hidden="true">♪</div><img id="artwork" alt="Album artwork" hidden></div>
+      <p class="eyebrow" id="now-playing">NOW PLAYING</p>
+      <h1 id="title"></h1>
+      <p id="artist"></p><p id="album"></p>
+      <div class="progress"><div id="progress-fill"></div></div>
+      <div class="time"><span id="position">0:00</span><span id="duration">0:00</span></div>
+    </aside>
+    <section class="lyrics-area" aria-label="Lyrics">
+      <div id="lyrics-scroll" tabindex="0"><div id="lines"></div></div>
+      <p id="empty" role="status"></p>
+      <button id="follow" type="button" hidden>Back to current lyric</button>
+    </section>
+  </main>
+</body>
+</html>

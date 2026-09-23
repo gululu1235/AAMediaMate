@@ -83,7 +83,7 @@ object MediaInformationRetriever {
         }
     }
 
-    fun buildMediaInfoFromController(context: Context, controller: MediaController): MediaInfo? {
+    fun buildMediaInfoFromController(context: Context, controller: MediaController, decorateArtwork: Boolean = true): MediaInfo? {
         if (controller.packageName == context.packageName) return null
 
         val metadata = controller.metadata ?: return null
@@ -93,7 +93,7 @@ object MediaInformationRetriever {
         val appIcon = getAppIconBitmap(context, controller.packageName)
         var albumArt = getArtwork(metadata)
 
-        if (appIcon != null && albumArt != null && SettingsManager.getCombineAppIconAndAlbumArt(context)) {
+        if (decorateArtwork && appIcon != null && albumArt != null && SettingsManager.getCombineAppIconAndAlbumArt(context)) {
             albumArt = composeAlbumArtWithAppIconFixed(albumArt, appIcon)
         }
 

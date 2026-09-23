@@ -167,6 +167,7 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
     var showDonationScreen by rememberSaveable { mutableStateOf(false) }
     var showBackupRestore by rememberSaveable { mutableStateOf(false) }
     var showDiagnosticLogs by rememberSaveable { mutableStateOf(false) }
+    var showTeslaSettings by rememberSaveable { mutableStateOf(false) }
     var selectedLyricsKey by rememberSaveable { mutableStateOf<String?>(null) }
     var manualSearchLyricsKey by rememberSaveable { mutableStateOf<String?>(null) }
     var currentMediaInfo by remember { mutableStateOf<MediaInfo?>(null) }
@@ -211,12 +212,17 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
         showDonationScreen -> billingManager?.let { DonationScreen(billingManager = it, onBack = { showDonationScreen = false }) }
         showBackupRestore -> BackupRestoreScreen { showBackupRestore = false }
         showDiagnosticLogs -> DiagnosticLogsScreen { showDiagnosticLogs = false }
+        showTeslaSettings -> com.gululu.aamediamate.ui.TeslaSettingsScreen(
+            onBack = { showTeslaSettings = false },
+            onDiagnostics = { showDiagnosticLogs = true }
+        )
         showSettings -> SettingsScreen(
             onBack = { showSettings = false },
             onNavigateToLyricsSettings = { showLyricsSettings = true },
             onNavigateToBridgedApps = { showBridgedApps = true },
             onNavigateToDisplaySettings = { showDisplaySettings = true },
-            onNavigateToDiagnosticLogs = { showDiagnosticLogs = true }
+            onNavigateToDiagnosticLogs = { showDiagnosticLogs = true },
+            onNavigateToTesla = { showTeslaSettings = true }
         )
         showLyricsManager -> LyricsManagerScreen(
             onBack = { showLyricsManager = false },
