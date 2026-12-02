@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tesla_title">Tesla browser display</string>
-    <string name="tesla_description">Show artwork and scrolling lyrics from music playing on this phone. Connect the car to the phone hotspot, then open an address below and enter the pairing code.</string>
-    <string name="tesla_enable">Enable local display</string>
+    <string name="tesla_title">Local HTTP service</string>
+    <string name="tesla_description">Show album artwork and scrolling lyrics from music playing on this phone. Connect your browser to the same local network, open an address below and enter the pairing code.</string>
+    <string name="tesla_enable">Enable local HTTP service</string>
+    <string name="tesla_home_shortcut">Show local HTTP controls on the home screen</string>
+    <string name="tesla_start">Start</string>
     <string name="tesla_session_only">Off by default. Start manually for each session; restarting the app process does not restart sharing.</string>
     <string name="tesla_notification">Local artwork and lyrics display is running</string>
     <string name="tesla_stop">Stop</string>
@@ -17,8 +19,6 @@
     <string name="tesla_pairing_help">The code expires after 10 minutes or one successful pairing. Reset it to pair another browser; resetting disconnects existing viewers.</string>
     <string name="tesla_reset_pairing">Disconnect and reset pairing</string>
     <string name="tesla_phone_preview">Phone-only preview: http://127.0.0.1:%1$d</string>
-    <string name="tesla_domain_help">Experimental domain addresses (require DNS). They still connect locally and may be blocked by the car. Pair separately after resetting the code.</string>
-    <string name="tesla_compatibility">Experimental local HTTP display with an optional local virtual address. No HTTPS or cloud relay. Hotspot and Tesla compatibility still require testing.</string>
     <string name="tesla_port">Local port (1024–65535)</string>
     <string name="tesla_show_artwork">Show album artwork</string>
     <string name="tesla_show_lyrics">Show lyrics</string>
@@ -26,29 +26,9 @@
     <string name="tesla_auto_scroll">Follow current lyric</string>
     <string name="tesla_offset">Additional lyric delay: %1$d ms</string>
     <string name="tesla_offset_help">Positive values delay lyrics. Added to the existing lyric offset; only affects this webpage.</string>
-    <string name="tesla_offline_mode">Offline compatibility addresses (experimental)</string>
-    <string name="tesla_offline_help">Enable before starting. Looks for additional addresses already assigned to this phone; no VPN, DNS, certificate or relay. Mobile data may need to remain enabled for the interface to exist, but this display does not send media over the Internet. Not every phone has a suitable address.</string>
-    <string name="tesla_alternative_addresses">Try these compatibility addresses first</string>
-    <string name="tesla_alternative_missing">No additional compatible address is available on the current phone network.</string>
-    <string name="tesla_alternative_failed">Could not listen on: %1$s. Restart sharing to retry.</string>
     <string name="tesla_contact_none">No page request received on this address yet</string>
     <string name="tesla_contact_page">Page request received during this session (browser not identified)</string>
     <string name="tesla_contact_paired">Browser paired during this session</string>
     <string name="tesla_contact_stream">Live stream established during this session</string>
-    <string name="tesla_virtual_mode">Local virtual address (experimental)</string>
-    <string name="tesla_virtual_help">Creates a local VPN address to test access outside private LAN ranges. No remote VPN, DNS or relay. Android permits only one VPN at a time; enabling this can replace your current VPN. Turn off sharing to release it.</string>
-    <string name="tesla_virtual_entry">Virtual address test entry</string>
-    <string name="tesla_virtual_starting">Creating virtual address and listener…</string>
-    <string name="tesla_virtual_unverified">Listener ready does not confirm hotspot or Tesla access. Enter the exact HTTP URL; check the connection stage below.</string>
-    <string name="tesla_vpn_permission">VPN permission is required; sharing was not started.</string>
-    <string name="tesla_vpn_failed">Could not create the local VPN address. Check VPN permission and system VPN settings.</string>
-    <string name="tesla_vpn_conflict">The virtual address is already assigned to another interface. Stop the conflicting connection and retry.</string>
-    <string name="tesla_vpn_revoked">VPN access was revoked. Local sharing has stopped.</string>
     <string name="tesla_contact_tcp">TCP connection received; no valid page request yet</string>
-    <string name="tesla_probe_pass">Passed</string>
-    <string name="tesla_probe_fail">Failed</string>
-    <string name="tesla_probe_pending">Checking…</string>
-    <string name="tesla_probe_result">Phone self-check — loopback: %1$s; virtual address: %2$s</string>
-    <string name="tesla_probe_packets">VPN packets: %1$d; target TCP SYN packets: %2$d (includes phone self-checks and retries). No packet forwarding is implemented.</string>
-    <string name="tesla_probe_unavailable">VPN packet diagnostic failed; counters are unavailable.</string>
 </resources>

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tesla_title">Tesla 浏览器显示</string>
-    <string name="tesla_description">显示手机当前音乐的封面和滚动歌词。请将车机连接手机热点，在浏览器打开下方地址并输入配对码。</string>
-    <string name="tesla_enable">启用本地显示</string>
+    <string name="tesla_title">本地 HTTP 服务</string>
+    <string name="tesla_description">通过浏览器显示手机当前音乐的封面和滚动歌词。将设备接入同一本地网络，打开下方地址并输入配对码。</string>
+    <string name="tesla_enable">开启本地 HTTP 服务</string>
+    <string name="tesla_home_shortcut">在主页显示本地 HTTP 服务开关</string>
+    <string name="tesla_start">启动</string>
     <string name="tesla_session_only">默认关闭。每次使用手动开启；应用进程重新启动后不会自动恢复分享。</string>
     <string name="tesla_notification">正在通过本地网页显示封面和歌词</string>
     <string name="tesla_stop">停止</string>
@@ -17,8 +19,6 @@
     <string name="tesla_pairing_help">配对码 10 分钟内有效，成功配对后失效。配对其他浏览器前请重置；重置会断开现有连接。</string>
     <string name="tesla_reset_pairing">断开连接并重置配对</string>
     <string name="tesla_phone_preview">仅手机本机预览：http://127.0.0.1:%1$d</string>
-    <string name="tesla_domain_help">实验性域名地址（需要 DNS）。数据仍走本地，但车机可能阻止访问。重置配对码后重新配对。</string>
-    <string name="tesla_compatibility">实验性本地 HTTP 显示，可选本地虚拟地址。不包含 HTTPS 或公网中转；热点与 Tesla 兼容性仍需实测。</string>
     <string name="tesla_port">本地端口（1024–65535）</string>
     <string name="tesla_show_artwork">显示专辑封面</string>
     <string name="tesla_show_lyrics">显示歌词</string>
@@ -26,29 +26,9 @@
     <string name="tesla_auto_scroll">自动跟随当前歌词</string>
     <string name="tesla_offset">额外歌词延迟：%1$d 毫秒</string>
     <string name="tesla_offset_help">正值延后歌词显示。与现有歌词偏移叠加，仅影响此网页。</string>
-    <string name="tesla_offline_mode">离线兼容地址（实验）</string>
-    <string name="tesla_offline_help">启动前开启。查找手机已拥有的其他地址；不使用 VPN、DNS、证书或中转。部分接口需要保持移动数据开启才能存在，但此显示功能不向互联网传输媒体。并非每台手机都有适用地址。</string>
-    <string name="tesla_alternative_addresses">优先尝试以下兼容地址</string>
-    <string name="tesla_alternative_missing">当前手机网络没有额外的兼容地址。</string>
-    <string name="tesla_alternative_failed">无法监听：%1$s。重新开启分享可重试。</string>
     <string name="tesla_contact_none">此地址尚未收到页面请求</string>
     <string name="tesla_contact_page">本次已收到页面请求（未识别浏览器类型）</string>
     <string name="tesla_contact_paired">本次已完成浏览器配对</string>
     <string name="tesla_contact_stream">本次已建立实时连接</string>
-    <string name="tesla_virtual_mode">本地虚拟地址（实验）</string>
-    <string name="tesla_virtual_help">创建本地 VPN 地址，测试非私网地址访问。不连接远程 VPN，不使用 DNS 或中转。Android 同时只能使用一个 VPN，开启可能替换现有 VPN。关闭分享即可释放。</string>
-    <string name="tesla_virtual_entry">虚拟地址测试入口</string>
-    <string name="tesla_virtual_starting">正在创建虚拟地址并启动监听…</string>
-    <string name="tesla_virtual_unverified">监听成功不代表热点或车机已连通。请完整输入 HTTP 地址，并查看下方连接阶段。</string>
-    <string name="tesla_vpn_permission">未获得 VPN 授权，分享未启动。</string>
-    <string name="tesla_vpn_failed">无法创建本地 VPN 地址，请检查授权及系统 VPN 设置。</string>
-    <string name="tesla_vpn_conflict">虚拟地址已被其他接口使用，请关闭冲突的连接后重试。</string>
-    <string name="tesla_vpn_revoked">VPN 授权已撤销，本地分享已停止。</string>
     <string name="tesla_contact_tcp">已收到 TCP 连接，尚未收到有效页面请求</string>
-    <string name="tesla_probe_pass">通过</string>
-    <string name="tesla_probe_fail">失败</string>
-    <string name="tesla_probe_pending">检查中…</string>
-    <string name="tesla_probe_result">手机本机自检 — 回环：%1$s；虚拟地址：%2$s</string>
-    <string name="tesla_probe_packets">VPN 数据包：%1$d；目标 TCP SYN：%2$d（包含本机自检与重试）。当前尚未实现数据包转发。</string>
-    <string name="tesla_probe_unavailable">VPN 数据包诊断失败，计数不可用。</string>
 </resources>

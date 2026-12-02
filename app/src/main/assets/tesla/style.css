@@ -1,4 +1,5 @@
-:root { color-scheme: dark; font-family: system-ui, -apple-system, sans-serif; background: #101214; color: #f2f3f4; }
+@font-face { font-family: "Local CJK"; src: url("/fonts/NotoSansCJKsc-Regular.otf") format("opentype"); font-style: normal; font-weight: 400; font-display: swap; }
+:root { color-scheme: dark; font-family: "Local CJK", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; background: #101214; color: #f2f3f4; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; height: 100vh; overflow: hidden; }
@@ -24,7 +25,7 @@ h1 { font-size: clamp(24px, 2.4vw, 36px); line-height: 1.25; margin: 0 0 12px; o
 #lyrics-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0 42px; mask-image: linear-gradient(transparent, black 18%, black 82%, transparent); }
 #lyrics-scroll::-webkit-scrollbar { display: none; }
 #lines { padding-block: calc((100vh - 64px) / 2 - 40px); }
-.line { font-size: clamp(34px, 4.2vw, 60px); font-weight: 650; line-height: 1.45; letter-spacing: -.8px; color: #555d64; padding: 13px 0; margin: 0; overflow-wrap: anywhere; transition: color .25s; }
+.line { font-size: clamp(34px, 4.2vw, 60px); font-weight: 650; line-height: 1.45; letter-spacing: normal; color: #555d64; padding: 13px 0; margin: 0; overflow-wrap: anywhere; transition: color .25s; }
 .line.current { color: #f6f8f7; }
 .large .line { font-size: clamp(44px, 5.4vw, 78px); }
 #empty { position: absolute; top: 44%; width: 100%; text-align: center; color: #8c959c; font-size: 26px; padding: 0 32px; }
@@ -42,7 +43,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #acdac7; outline-
 .pair-card p { line-height: 1.6; color: #a3adb3; }
 form { display: grid; gap: 14px; margin-top: 28px; }
 label { color: #b9c3c8; font-size: 14px; }
-input { width: 100%; border: 1px solid #46514f; background: #111719; color: #eef5f2; padding: 12px; border-radius: 8px; font-size: 32px; letter-spacing: 12px; text-align: center; }
+input { width: 100%; border: 1px solid #46514f; background: #111719; color: #eef5f2; padding: 12px; border-radius: 8px; font: inherit; font-size: 32px; letter-spacing: 12px; text-align: center; }
 #pair-error { color: #edb3a7; min-height: 24px; font-size: 14px; }
 @media (max-width: 700px) {
   header { height: 48px; padding: 0 18px; }.tag { display: none; }

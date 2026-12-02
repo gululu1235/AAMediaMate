@@ -24,7 +24,17 @@ data class TeslaSettings(
 
     companion object {
         internal const val PREFIX = "tesla_"
+        internal const val HOME_SHORTCUT_KEY = "tesla_home_shortcut"
         internal val BOOLEAN_KEYS = setOf("tesla_show_lyrics", "tesla_show_artwork", "tesla_large_text", "tesla_auto_scroll")
+
+        internal fun homeShortcutEnabled(context: Context): Boolean =
+            context.getSharedPreferences("media_bridge_settings", Context.MODE_PRIVATE).getBoolean(HOME_SHORTCUT_KEY, false)
+
+        internal fun setHomeShortcutEnabled(context: Context, enabled: Boolean) {
+            context.getSharedPreferences("media_bridge_settings", Context.MODE_PRIVATE).edit {
+                putBoolean(HOME_SHORTCUT_KEY, enabled)
+            }
+        }
 
         /** Reads bounded display preferences without starting any background work. */
         fun read(context: Context): TeslaSettings {

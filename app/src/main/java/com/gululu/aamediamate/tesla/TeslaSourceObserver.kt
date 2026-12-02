@@ -18,6 +18,7 @@ import kotlin.math.abs
 /** Observes original sessions without creating a session or applying Android Auto filters. Main-thread owned. */
 internal class TeslaSourceObserver(
     private val context: Context,
+    private val decorateArtwork: Boolean = false,
     private val onChanged: (MediaInfo?, Boolean) -> Unit
 ) {
     private val manager = context.getSystemService(MediaSessionManager::class.java)
@@ -76,7 +77,9 @@ internal class TeslaSourceObserver(
             metadataAt = 0
         }
         selected = next
-        val info = next?.let { runCatching { MediaInformationRetriever.buildMediaInfoFromController(context, it, false) }.getOrNull() }
+        val info = next?.let {
+            runCatching { MediaInformationRetriever.buildMediaInfoFromController(context, it, decorateArtwork) }.getOrNull()
+        }
         val positionKnown = next?.playbackState?.position?.let { it >= 0 } == true
         onChanged(info?.let { clock.normalize(it, metadataAt) }, positionKnown)
     }

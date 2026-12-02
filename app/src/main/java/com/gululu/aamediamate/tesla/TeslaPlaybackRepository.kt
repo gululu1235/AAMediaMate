@@ -43,6 +43,7 @@ internal class TeslaPlaybackRepository(
     private var lyricJob: Job? = null
     private var artJob: Job? = null
     private var artSource: Bitmap? = null
+    private var artworkLoading = false
     private var lyricsStatus = "waiting"
     private var settings = TeslaSettings.read(context)
     private val edits = scope.launch {
@@ -66,11 +67,14 @@ internal class TeslaPlaybackRepository(
             lyricJob?.cancel()
             artJob?.cancel()
             artSource = null
+            artworkLoading = false
             content = TeslaWebContent(trackId = trackId, lyricsRevision = content.lyricsRevision + 1,
                 artworkRevision = content.artworkRevision + 1)
-            loadLyrics()
         }
-        if (next?.albumArt !== artSource || changed) loadArtwork(next?.albumArt)
+        val bitmap = next?.albumArt
+        // Some players briefly omit artwork or send a fresh copy on metadata updates.
+        if (bitmap != null && bitmap !== artSource) loadArtwork(bitmap)
+        if (changed) loadLyrics()
         publish()
     }
 
@@ -120,8 +124,14 @@ internal class TeslaPlaybackRepository(
     private fun loadArtwork(bitmap: Bitmap?) {
         artJob?.cancel()
         artSource = bitmap
-        content = content.copy(artwork = null, artworkRevision = content.artworkRevision + 1)
-        if (bitmap == null || !settings.showArtwork) return
+        artworkLoading = false
+        if (bitmap == null || !settings.showArtwork) {
+            if (content.artwork != null) {
+                content = content.copy(artwork = null, artworkRevision = content.artworkRevision + 1)
+            }
+            return
+        }
+        artworkLoading = content.artwork == null
         val requestGeneration = generation
         artJob = scope.launch {
             val bytes = withContext(workDispatcher) {
@@ -129,13 +139,21 @@ internal class TeslaPlaybackRepository(
                     val ratio = minOf(1f, 640f / maxOf(bitmap.width, bitmap.height))
                     val scaled = bitmap.scale((bitmap.width * ratio).toInt().coerceAtLeast(1),
                         (bitmap.height * ratio).toInt().coerceAtLeast(1), true)
-                    try { ByteArrayOutputStream().use { output -> scaled.compress(Bitmap.CompressFormat.JPEG, 82, output); output.toByteArray() } }
+                    try {
+                        ByteArrayOutputStream().use { output ->
+                            if (scaled.compress(Bitmap.CompressFormat.JPEG, 82, output)) output.toByteArray() else null
+                        }
+                    }
                     finally { if (scaled !== bitmap) scaled.recycle() }
                 }.getOrNull()
             }
             ensureActive()
             if (requestGeneration == generation) {
-                content = content.copy(artwork = bytes, artworkRevision = content.artworkRevision + 1)
+                artworkLoading = false
+                val previous = content.artwork
+                if (bytes != null && (previous == null || !previous.contentEquals(bytes))) {
+                    content = content.copy(artwork = bytes, artworkRevision = content.artworkRevision + 1)
+                }
                 publish()
             }
         }
@@ -153,6 +171,7 @@ internal class TeslaPlaybackRepository(
             put("playing", source?.isPlaying == true); put("positionKnown", positionKnown)
             put("lyricsStatus", lyricsStatus); put("lyricsRevision", content.lyricsRevision)
             put("artworkRevision", content.artworkRevision); put("hasArtwork", content.artwork != null)
+            put("artworkLoading", artworkLoading)
             put("effectiveOffsetMs", settings.effectiveOffset(context)); put("display", settings.toJson())
         }.toString()
         content = content.copy(state = json, trackId = trackId)

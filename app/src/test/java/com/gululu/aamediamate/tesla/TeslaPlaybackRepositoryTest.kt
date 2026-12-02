@@ -1,6 +1,7 @@
 package com.gululu.aamediamate.tesla
 
 import android.content.Context
+import android.graphics.Bitmap
 import com.gululu.aamediamate.lyrics.LyricCache
 import com.gululu.aamediamate.lyrics.LyricLine
 import com.gululu.aamediamate.models.MediaInfo
@@ -80,6 +81,31 @@ class TeslaPlaybackRepositoryTest {
             assertEquals(track, repository.content.trackId)
             assertEquals(500, JSONObject(repository.content.state).getInt("effectiveOffsetMs"))
             coVerify(exactly = 0) { LyricCache.getOrFetchLyrics(any(), any(), any(), any()) }
+        } finally { repository.close() }
+    }
+
+    @Test fun `same artwork bytes and transient missing artwork keep the current revision`() = runTest {
+        TeslaSettings(showLyrics = false).save(context)
+        val repository = TeslaPlaybackRepository(context, this, StandardTestDispatcher(testScheduler)) {}
+        try {
+            // Compress two distinct bitmap instances with identical pixels.
+            val first = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+            val duplicate = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+            repository.accept(info("song").copy(albumArt = first), true)
+            advanceUntilIdle()
+            val ready = repository.content
+            assertNotNull(ready.artwork)
+
+            repository.accept(info("song").copy(albumArt = duplicate), true)
+            assertSame(ready.artwork, repository.content.artwork)
+            advanceUntilIdle()
+            assertEquals(ready.artworkRevision, repository.content.artworkRevision)
+            repository.accept(info("song"), true)
+            assertSame(ready.artwork, repository.content.artwork)
+
+            repository.accept(info("new song"), true)
+            assertNull(repository.content.artwork)
+            assertFalse(JSONObject(repository.content.state).getBoolean("artworkLoading"))
         } finally { repository.close() }
     }
 }

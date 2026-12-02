@@ -1,8 +1,11 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 package com.gululu.aamediamate
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
@@ -10,7 +13,10 @@ import android.os.LocaleList
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,6 +31,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -46,6 +54,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,11 +72,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.gululu.aamediamate.billing.BillingManager
 import com.gululu.aamediamate.models.MediaInfo
+import com.gululu.aamediamate.tesla.TeslaDisplayService
+import com.gululu.aamediamate.tesla.TeslaSettings
+import com.gululu.aamediamate.tesla.TeslaSourceObserver
 import com.gululu.aamediamate.ui.BackupRestoreScreen
 import com.gululu.aamediamate.ui.BridgedAppsScreen
 import com.gululu.aamediamate.ui.DiagnosticLogsScreen
@@ -80,6 +94,8 @@ import com.gululu.aamediamate.ui.LyricsSettingsScreen
 import com.gululu.aamediamate.ui.ManualLyricsSearchScreen
 import com.gululu.aamediamate.ui.SettingsScreen
 import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 val DeepPurpleBackground = Color(0xFF1B1B2F)
 val CardBackgroundColor = Color(0xFF2B2B40)
@@ -171,18 +187,55 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
     var selectedLyricsKey by rememberSaveable { mutableStateOf<String?>(null) }
     var manualSearchLyricsKey by rememberSaveable { mutableStateOf<String?>(null) }
     var currentMediaInfo by remember { mutableStateOf<MediaInfo?>(null) }
-
-    LaunchedEffect(Unit) {
-        currentMediaInfo = MediaInformationRetriever.refreshCurrentMediaInfo(context )
-        MediaBridgeSessionManager.setMediaInfoListener { info ->
-            currentMediaInfo = info
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val webStatus by TeslaDisplayService.status.collectAsState()
+    var showWebShortcut by remember(context) { mutableStateOf(TeslaSettings.homeShortcutEnabled(context)) }
+    var requestingNotifications by rememberSaveable { mutableStateOf(false) }
+    val notificationPermission = if (LocalActivityResultRegistryOwner.current != null) {
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            requestingNotifications = false
+            if (TeslaSettings.homeShortcutEnabled(context)) TeslaDisplayService.start(context)
+        }
+    } else null
+    fun setWebRunning(running: Boolean) {
+        if (!running) {
+            TeslaDisplayService.stop(context)
+        } else if (!hasNotificationAccess(context)) {
+            openNotificationAccessSettings(context)
+        } else if (notificationPermission != null && Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestingNotifications = true
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            TeslaDisplayService.start(context)
         }
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            MediaBridgeSessionManager.clearMediaInfoListener()
+    LaunchedEffect(context, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val observer = TeslaSourceObserver(context, decorateArtwork = true) { info, _ ->
+                currentMediaInfo = info
+            }
+            try {
+                observer.start()
+                while (isActive) {
+                    delay(6000)
+                    observer.refreshControllers()
+                }
+            } finally {
+                observer.close()
+            }
         }
+    }
+
+    DisposableEffect(context) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key == TeslaSettings.HOME_SHORTCUT_KEY) {
+                showWebShortcut = TeslaSettings.homeShortcutEnabled(context)
+            }
+        }
+        SettingsManager.addChangeListener(context, listener)
+        onDispose { SettingsManager.removeChangeListener(context, listener) }
     }
 
     when {
@@ -214,7 +267,10 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
         showDiagnosticLogs -> DiagnosticLogsScreen { showDiagnosticLogs = false }
         showTeslaSettings -> com.gululu.aamediamate.ui.TeslaSettingsScreen(
             onBack = { showTeslaSettings = false },
-            onDiagnostics = { showDiagnosticLogs = true }
+            onDiagnostics = { showDiagnosticLogs = true },
+            shortcutEnabled = showWebShortcut,
+            starting = requestingNotifications,
+            onSetRunning = ::setWebRunning
         )
         showSettings -> SettingsScreen(
             onBack = { showSettings = false },
@@ -236,6 +292,30 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
             onOpenLyricsManager = { showLyricsManager = true },
             onOpenDonation = { showDonationScreen = true },
             onOpenBackupRestore = { showBackupRestore = true },
+            webControls = if (showWebShortcut || webStatus.running) {
+                {
+                    MediaInfoRow(
+                        leftText = stringResource(R.string.tesla_title),
+                        rightComposable = {
+                            TextButton(
+                                enabled = !requestingNotifications,
+                                onClick = { setWebRunning(!webStatus.running) }
+                            ) {
+                                Text(stringResource(if (webStatus.running) R.string.tesla_stop else R.string.tesla_start),
+                                    color = RightTextColor)
+                            }
+                        }
+                    )
+                    if (webStatus.running) {
+                        TextButton(onClick = { showTeslaSettings = true }) {
+                            val label = if (webStatus.pairingCode.isEmpty()) stringResource(R.string.tesla_title)
+                                else stringResource(R.string.tesla_pairing_code, webStatus.pairingCode)
+                            Text(label, color = RightTextColor)
+                        }
+                    }
+                    webStatus.error?.let { Text(it, color = LeftTextColor) }
+                }
+            } else null,
             onOpenLyricsEditor = { title, artist ->
                 selectedLyricsKey = com.gululu.aamediamate.lyrics.LyricsRepository.keyFor(title, artist)
             },
@@ -259,7 +339,8 @@ fun MainScreen(
     onOpenDonation: () -> Unit,
     onOpenBackupRestore: () -> Unit,
     onOpenLyricsEditor: (String, String) -> Unit,
-    onOpenApp: (String) -> Unit
+    onOpenApp: (String) -> Unit,
+    webControls: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
     var hasPermission by remember { mutableStateOf(true) }
@@ -341,6 +422,7 @@ fun MainScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
                     .padding(24.dp),
                 verticalArrangement = Arrangement.Top,
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -351,6 +433,7 @@ fun MainScreen(
                     }
                 }
 
+                webControls?.invoke()
                 Spacer(modifier = Modifier.height(32.dp))
 
                 AlbumArtWithShadow(mediaInfo?.albumArt)
