@@ -7,7 +7,7 @@ import org.json.JSONObject
 internal object BackupSettingsValidator {
     private val booleans = setOf("lyrics_enabled", "simplify_chinese", "ignore_native_auto_apps",
         "combine_app_icon_and_album_art", "show_album_name", "show_next_lyric_line", "show_source_app") +
-        com.gululu.aamediamate.tesla.TeslaSettings.BOOLEAN_KEYS
+        com.gululu.aamediamate.localhttp.LocalHttpSettings.BOOLEAN_KEYS
     private val strings = setOf("lrc_api_uri", "language_pref", "api_key", "lrc_api_auth_token")
     private val arrays = setOf("bridged_apps", "lyrics_providers", "lyrics_cleanup_rules")
 
@@ -24,15 +24,15 @@ internal object BackupSettingsValidator {
                     require(value is String && value.length <= 16_384) { "Invalid text: $key" }
                     result.put(key, value)
                 }
-                "lyrics_timing_offset", "tesla_offset_ms" -> {
+                "lyrics_timing_offset", "local_http_offset_ms" -> {
                     require(value is Number && value.toDouble() == value.toInt().toDouble() && value.toInt() in -10000..10000) {
                         "Invalid lyric timing offset"
                     }
                     result.put(key, value.toInt())
                 }
-                "tesla_port" -> {
+                "local_http_port" -> {
                     require(value is Number && value.toDouble() == value.toInt().toDouble() && value.toInt() in 1024..65535) {
-                        "Invalid Tesla port"
+                        "Invalid local HTTP port"
                     }
                     result.put(key, value.toInt())
                 }

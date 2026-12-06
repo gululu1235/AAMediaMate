@@ -1,11 +1,11 @@
-package com.gululu.aamediamate.tesla
+package com.gululu.aamediamate.localhttp
 
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.Collections
 
 /** Suggested LAN URLs for the local HTTP service; does not restrict listener access. */
-internal object TeslaNetworkAddresses {
+internal object LocalHttpNetworkAddresses {
     data class Candidate(val address: String, val networkInterface: String)
 
     fun scan(): List<Candidate> =

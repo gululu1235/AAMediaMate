@@ -23,5 +23,5 @@
     }
   };
   if (typeof module !== 'undefined') module.exports = timeline;
-  else root.TeslaTimeline = timeline;
+  else root.LocalHttpTimeline = timeline;
 })(typeof window === 'undefined' ? globalThis : window);

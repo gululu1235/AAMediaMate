@@ -1,4 +1,4 @@
-package com.gululu.aamediamate.tesla
+package com.gululu.aamediamate.localhttp
 
 import org.junit.After
 import org.junit.Assert.*
@@ -9,18 +9,18 @@ import java.net.ServerSocket
 import java.net.URL
 import java.util.concurrent.Semaphore
 
-class TeslaWebServerTest {
-    private lateinit var server: TeslaWebServer
-    private lateinit var pairing: TeslaPairing
+class LocalHttpServerTest {
+    private lateinit var server: LocalHttpServer
+    private lateinit var pairing: LocalHttpPairing
     private var port = 0
     private lateinit var base: String
 
     @Before fun start() {
         port = ServerSocket(0).use { it.localPort }
         base = "http://127.0.0.1:$port"
-        pairing = TeslaPairing { System.nanoTime() / 1000000 }
-        server = TeslaWebServer("0.0.0.0", port, pairing,
-            { TeslaWebContent("{\"sequence\":1}", "track", 1, "[]", 2, byteArrayOf(1, 2)) },
+        pairing = LocalHttpPairing({ System.nanoTime() / 1000000 })
+        server = LocalHttpServer("0.0.0.0", port, pairing,
+            { LocalHttpContent("{\"sequence\":1}", "track", 1, "[]", 2, byteArrayOf(1, 2)) },
             { "<!doctype html>".toByteArray() }, { 1234 }, Semaphore(2), {})
         server.start(2000, true)
     }
@@ -28,16 +28,16 @@ class TeslaWebServerTest {
     @After fun stop() { server.stop() }
 
     @Test fun `local probe verifies a live server without pairing or opening a stream`() {
-        assertTrue(TeslaConnectionProbe.reachable("127.0.0.1", port))
+        assertTrue(LocalHttpConnectionProbe.reachable("127.0.0.1", port))
         assertEquals(0, server.clientCount)
         assertNotNull(pairing.pair(pairing.code))
         server.stop()
-        assertFalse(TeslaConnectionProbe.reachable("127.0.0.1", port))
+        assertFalse(LocalHttpConnectionProbe.reachable("127.0.0.1", port))
     }
 
     private fun get(path: String, token: String? = null): HttpURLConnection = (URL(base + path).openConnection() as HttpURLConnection).apply {
         connectTimeout = 2000; readTimeout = 2000
-        token?.let { setRequestProperty("Cookie", "tesla_session=$it") }
+        token?.let { setRequestProperty("Cookie", "local_http_session=$it") }
     }
 
     @Test fun `all media routes require pairing while static page is accessible`() {
@@ -95,7 +95,7 @@ class TeslaWebServerTest {
         repeat(4) {
             java.net.Socket("127.0.0.1", port).use { socket ->
                 socket.soTimeout = 2000
-                socket.getOutputStream().write(("GET /api/events HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nCookie: tesla_session=$token\r\n\r\n").toByteArray())
+                socket.getOutputStream().write(("GET /api/events HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nCookie: local_http_session=$token\r\n\r\n").toByteArray())
                 val reader = socket.getInputStream().bufferedReader()
                 assertTrue(reader.readLine().contains("200"))
                 while (reader.readLine() != "data: {\"sequence\":1}") { /* Read through headers and chunk size. */ }
@@ -110,19 +110,47 @@ class TeslaWebServerTest {
         }
     }
 
-    @Test fun `pairing sets HttpOnly same site cookie and stale resources return not found`() {
+    @Test fun `pairing sets long lived HttpOnly same site cookie and stale resources return not found`() {
         // HttpURLConnection suppresses Origin by default; a raw socket exercises the real browser request.
         java.net.Socket("127.0.0.1", port).use { socket ->
             socket.soTimeout = 2000
             val body = "code=${pairing.code}"
-            socket.getOutputStream().write(("POST /api/pair HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nOrigin: $base\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body").toByteArray())
+            socket.getOutputStream().write(("POST /api/pair HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nOrigin: $base\r\nUser-Agent: Mozilla/5.0 Tesla/2026\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body").toByteArray())
             val response = socket.getInputStream().bufferedReader().readText()
             assertTrue(response, response.startsWith("HTTP/1.1 200"))
-            assertTrue(response, response.contains("HttpOnly; SameSite=Strict"))
+            assertTrue(response, response.contains("HttpOnly; SameSite=Strict; Max-Age=31536000"))
         }
+        assertEquals("Tesla Browser", pairing.rememberedDevices().single().name)
         pairing.reset()
         val token = pairing.pair(pairing.code)!!
         get("/api/lyrics/old/1", token).let { assertEquals(404, it.responseCode); it.disconnect() }
+    }
+
+    @Test fun `disconnectRevokedViewers closes only forgotten device stream`() {
+        val tokenA = pairing.pair(pairing.code, "Mozilla/5.0 Tesla/2026")!!
+        pairing.refreshCode()
+        val tokenB = pairing.pair(pairing.code, "Mozilla/5.0 Chrome/130.0")!!
+        val streamA = get("/api/events", tokenA)
+        val streamB = get("/api/events", tokenB)
+        try {
+            val readerA = streamA.inputStream.bufferedReader()
+            val readerB = streamB.inputStream.bufferedReader()
+            assertEquals("data: {\"sequence\":1}", readerA.readLine())
+            assertEquals("data: {\"sequence\":1}", readerB.readLine())
+            assertEquals(2, server.clientCount)
+
+            val deviceA = pairing.rememberedDevices().first { it.name == "Tesla Browser" }
+            assertTrue(pairing.forgetDevice(deviceA.id))
+            server.disconnectRevokedViewers()
+            assertEquals(1, server.clientCount)
+
+            server.publish("{\"sequence\":2}")
+            assertEquals("", readerB.readLine())
+            assertEquals("data: {\"sequence\":2}", readerB.readLine())
+        } finally {
+            streamA.disconnect()
+            streamB.disconnect()
+        }
     }
 
     // Connect to the real listener but retain the browser's authority, as router DNAT does.
@@ -170,7 +198,7 @@ class TeslaWebServerTest {
             val response = routerRequest(path, host = authority)
             assertTrue(response, response.startsWith("HTTP/1.1 401"))
         }
-        assertTrue(routerRequest("/api/state", host = authority, cookie = "tesla_session=invalid").startsWith("HTTP/1.1 401"))
+        assertTrue(routerRequest("/api/state", host = authority, cookie = "local_http_session=invalid").startsWith("HTTP/1.1 401"))
     }
 
     @Test fun `router entry pairs with a host only cookie and streams authenticated media`() {
@@ -257,13 +285,14 @@ class TeslaWebServerTest {
         }
         val denied = routerRequest("/api/pair", origin = "http://198.51.100.10:$port", body = "code=wrong")
         assertTrue(denied, denied.startsWith("HTTP/1.1 403"))
-        val cookie = "tesla_session=${pairing.pair(pairing.code)!!}"
+        val cookie = "local_http_session=${pairing.pair(pairing.code)!!}"
         val crossOrigin = routerRequest("/api/state", origin = base, cookie = cookie)
         assertTrue(crossOrigin, crossOrigin.startsWith("HTTP/1.1 403"))
     }
 
     @Test fun `allowed router aliases cannot substitute each others origin`() {
-        val cookie = "tesla_session=${pairing.pair(pairing.code)!!}"
+        val cookie = "local_http_session=${pairing.pair(pairing.code)!!}"
+        pairing.refreshCode()
         listOf("phone.abc" to "198.51.100.10", "198.51.100.10" to "phone.abc").forEach { (host, other) ->
             val origins = listOf("http://$other:$port", base, "https://$host:$port",
                 "http://$host:${port + 1}", "http://unrelated.invalid", "null")

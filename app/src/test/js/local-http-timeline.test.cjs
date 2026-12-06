@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const timeline = require('../../main/assets/tesla/timeline.js');
+const timeline = require('../../main/assets/local_http/timeline.js');
 const state = { protocolVersion: 1, sessionId: 'a', sequence: 1, positionKnown: true, positionMs: 10000, anchorElapsedMs: 1000000, playbackSpeed: 1, playing: true, durationMs: 180000 };
 
 test('maps independent phone and browser clocks and handles speed', () => {

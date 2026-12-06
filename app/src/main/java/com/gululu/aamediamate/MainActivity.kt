@@ -79,9 +79,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.gululu.aamediamate.billing.BillingManager
 import com.gululu.aamediamate.models.MediaInfo
-import com.gululu.aamediamate.tesla.TeslaDisplayService
-import com.gululu.aamediamate.tesla.TeslaSettings
-import com.gululu.aamediamate.tesla.TeslaSourceObserver
+import com.gululu.aamediamate.localhttp.LocalHttpService
+import com.gululu.aamediamate.localhttp.LocalHttpSettings
+import com.gululu.aamediamate.localhttp.MediaSourceObserver
 import com.gululu.aamediamate.ui.BackupRestoreScreen
 import com.gululu.aamediamate.ui.BridgedAppsScreen
 import com.gululu.aamediamate.ui.DiagnosticLogsScreen
@@ -183,23 +183,23 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
     var showDonationScreen by rememberSaveable { mutableStateOf(false) }
     var showBackupRestore by rememberSaveable { mutableStateOf(false) }
     var showDiagnosticLogs by rememberSaveable { mutableStateOf(false) }
-    var showTeslaSettings by rememberSaveable { mutableStateOf(false) }
+    var showLocalHttpSettings by rememberSaveable { mutableStateOf(false) }
     var selectedLyricsKey by rememberSaveable { mutableStateOf<String?>(null) }
     var manualSearchLyricsKey by rememberSaveable { mutableStateOf<String?>(null) }
     var currentMediaInfo by remember { mutableStateOf<MediaInfo?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
-    val webStatus by TeslaDisplayService.status.collectAsState()
-    var showWebShortcut by remember(context) { mutableStateOf(TeslaSettings.homeShortcutEnabled(context)) }
+    val webStatus by LocalHttpService.status.collectAsState()
+    var showWebShortcut by remember(context) { mutableStateOf(LocalHttpSettings.homeShortcutEnabled(context)) }
     var requestingNotifications by rememberSaveable { mutableStateOf(false) }
     val notificationPermission = if (LocalActivityResultRegistryOwner.current != null) {
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             requestingNotifications = false
-            if (TeslaSettings.homeShortcutEnabled(context)) TeslaDisplayService.start(context)
+            if (LocalHttpSettings.homeShortcutEnabled(context)) LocalHttpService.start(context)
         }
     } else null
     fun setWebRunning(running: Boolean) {
         if (!running) {
-            TeslaDisplayService.stop(context)
+            LocalHttpService.stop(context)
         } else if (!hasNotificationAccess(context)) {
             openNotificationAccessSettings(context)
         } else if (notificationPermission != null && Build.VERSION.SDK_INT >= 33 &&
@@ -207,13 +207,13 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
             requestingNotifications = true
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            TeslaDisplayService.start(context)
+            LocalHttpService.start(context)
         }
     }
 
     LaunchedEffect(context, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            val observer = TeslaSourceObserver(context, decorateArtwork = true) { info, _ ->
+            val observer = MediaSourceObserver(context, decorateArtwork = true) { info, _ ->
                 currentMediaInfo = info
             }
             try {
@@ -230,8 +230,8 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
 
     DisposableEffect(context) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == TeslaSettings.HOME_SHORTCUT_KEY) {
-                showWebShortcut = TeslaSettings.homeShortcutEnabled(context)
+            if (key == null || key == LocalHttpSettings.HOME_SHORTCUT_KEY) {
+                showWebShortcut = LocalHttpSettings.homeShortcutEnabled(context)
             }
         }
         SettingsManager.addChangeListener(context, listener)
@@ -265,8 +265,8 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
         showDonationScreen -> billingManager?.let { DonationScreen(billingManager = it, onBack = { showDonationScreen = false }) }
         showBackupRestore -> BackupRestoreScreen { showBackupRestore = false }
         showDiagnosticLogs -> DiagnosticLogsScreen { showDiagnosticLogs = false }
-        showTeslaSettings -> com.gululu.aamediamate.ui.TeslaSettingsScreen(
-            onBack = { showTeslaSettings = false },
+        showLocalHttpSettings -> com.gululu.aamediamate.ui.LocalHttpSettingsScreen(
+            onBack = { showLocalHttpSettings = false },
             onDiagnostics = { showDiagnosticLogs = true },
             shortcutEnabled = showWebShortcut,
             starting = requestingNotifications,
@@ -278,7 +278,7 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
             onNavigateToBridgedApps = { showBridgedApps = true },
             onNavigateToDisplaySettings = { showDisplaySettings = true },
             onNavigateToDiagnosticLogs = { showDiagnosticLogs = true },
-            onNavigateToTesla = { showTeslaSettings = true }
+            onNavigateToLocalHttp = { showLocalHttpSettings = true }
         )
         showLyricsManager -> LyricsManagerScreen(
             onBack = { showLyricsManager = false },
@@ -295,21 +295,21 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
             webControls = if (showWebShortcut || webStatus.running) {
                 {
                     MediaInfoRow(
-                        leftText = stringResource(R.string.tesla_title),
+                        leftText = stringResource(R.string.local_http_title),
                         rightComposable = {
                             TextButton(
                                 enabled = !requestingNotifications,
                                 onClick = { setWebRunning(!webStatus.running) }
                             ) {
-                                Text(stringResource(if (webStatus.running) R.string.tesla_stop else R.string.tesla_start),
+                                Text(stringResource(if (webStatus.running) R.string.local_http_stop else R.string.local_http_start),
                                     color = RightTextColor)
                             }
                         }
                     )
                     if (webStatus.running) {
-                        TextButton(onClick = { showTeslaSettings = true }) {
-                            val label = if (webStatus.pairingCode.isEmpty()) stringResource(R.string.tesla_title)
-                                else stringResource(R.string.tesla_pairing_code, webStatus.pairingCode)
+                        TextButton(onClick = { showLocalHttpSettings = true }) {
+                            val label = if (webStatus.pairingCode.isEmpty()) stringResource(R.string.local_http_title)
+                                else stringResource(R.string.local_http_pairing_code, webStatus.pairingCode)
                             Text(label, color = RightTextColor)
                         }
                     }

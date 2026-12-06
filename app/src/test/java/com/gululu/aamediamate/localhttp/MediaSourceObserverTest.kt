@@ -1,12 +1,12 @@
-package com.gululu.aamediamate.tesla
+package com.gululu.aamediamate.localhttp
 
 import org.junit.Assert.*
 import org.junit.Test
 
-class TeslaSourceObserverTest {
+class MediaSourceObserverTest {
     private data class Source(val name: String, val playing: Boolean, val hasMedia: Boolean = true)
     private fun select(sources: List<Source>, current: Source? = null) =
-        TeslaSourceObserver.selectPreferredSource(sources, current, { it.playing }, { it.hasMedia })
+        MediaSourceObserver.selectPreferredSource(sources, current, { it.playing }, { it.hasMedia })
 
     @Test fun `playing source wins over a paused source`() {
         val paused = Source("paused", false)

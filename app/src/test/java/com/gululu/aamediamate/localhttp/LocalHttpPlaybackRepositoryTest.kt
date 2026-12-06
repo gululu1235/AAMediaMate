@@ -1,4 +1,4 @@
-package com.gululu.aamediamate.tesla
+package com.gululu.aamediamate.localhttp
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29])
-class TeslaPlaybackRepositoryTest {
+class LocalHttpPlaybackRepositoryTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     @Before fun setup() {
         context.getSharedPreferences("media_bridge_settings", Context.MODE_PRIVATE).edit().clear().commit()
@@ -36,7 +36,7 @@ class TeslaPlaybackRepositoryTest {
         val oldResponse = CompletableDeferred<List<LyricLine>>()
         coEvery { LyricCache.getOrFetchLyrics(any(), "old", any(), any()) } coAnswers { oldResponse.await() }
         coEvery { LyricCache.getOrFetchLyrics(any(), "new", any(), any()) } returns listOf(LyricLine(1f, "new lyric"))
-        val repository = TeslaPlaybackRepository(context, this, StandardTestDispatcher(testScheduler)) {}
+        val repository = LocalHttpPlaybackRepository(context, this, StandardTestDispatcher(testScheduler)) {}
         try {
             repository.accept(info("old"), true)
             runCurrent()
@@ -53,7 +53,7 @@ class TeslaPlaybackRepositoryTest {
 
     @Test fun `pause retains lyrics and source removal clears all media`() = runTest {
         coEvery { LyricCache.getOrFetchLyrics(any(), any(), any(), any()) } returns listOf(LyricLine(0f, "line"))
-        val repository = TeslaPlaybackRepository(context, this, StandardTestDispatcher(testScheduler)) {}
+        val repository = LocalHttpPlaybackRepository(context, this, StandardTestDispatcher(testScheduler)) {}
         try {
             repository.accept(info("song"), true)
             advanceUntilIdle()
@@ -70,12 +70,12 @@ class TeslaPlaybackRepositoryTest {
     }
 
     @Test fun `hidden lyrics do not fetch and visual changes keep track identity`() = runTest {
-        TeslaSettings(showLyrics = false).save(context)
-        val repository = TeslaPlaybackRepository(context, this, StandardTestDispatcher(testScheduler)) {}
+        LocalHttpSettings(showLyrics = false).save(context)
+        val repository = LocalHttpPlaybackRepository(context, this, StandardTestDispatcher(testScheduler)) {}
         try {
             repository.accept(info("song"), true)
             val track = repository.content.trackId
-            TeslaSettings(showLyrics = false, largeText = true, offsetMs = 500).save(context)
+            LocalHttpSettings(showLyrics = false, largeText = true, offsetMs = 500).save(context)
             repository.refreshSettings(false)
             advanceUntilIdle()
             assertEquals(track, repository.content.trackId)
@@ -85,8 +85,8 @@ class TeslaPlaybackRepositoryTest {
     }
 
     @Test fun `same artwork bytes and transient missing artwork keep the current revision`() = runTest {
-        TeslaSettings(showLyrics = false).save(context)
-        val repository = TeslaPlaybackRepository(context, this, StandardTestDispatcher(testScheduler)) {}
+        LocalHttpSettings(showLyrics = false).save(context)
+        val repository = LocalHttpPlaybackRepository(context, this, StandardTestDispatcher(testScheduler)) {}
         try {
             // Compress two distinct bitmap instances with identical pixels.
             val first = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)

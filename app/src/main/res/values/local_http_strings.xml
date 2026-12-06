@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_http_title">Local HTTP service</string>
+    <string name="local_http_description">Show album artwork and scrolling lyrics from music playing on this phone. Connect your browser to the same local network, open an address below and enter the pairing code.</string>
+    <string name="local_http_enable">Enable local HTTP service</string>
+    <string name="local_http_home_shortcut">Show local HTTP controls on the home screen</string>
+    <string name="local_http_start">Start</string>
+    <string name="local_http_session_only">Off by default. Start manually for each session; restarting the app process does not restart sharing.</string>
+    <string name="local_http_notification_code">Pairing code: %1$s</string>
+    <string name="local_http_notification_connected_code">Connected: %1$d · Pairing code: %2$s</string>
+    <string name="local_http_notification_connected">Connected viewers: %1$d</string>
+    <string name="local_http_notification_code_expired">Pairing code used or expired; tap New code to pair another device</string>
+    <string name="local_http_new_code">New code</string>
+    <string name="local_http_code_expired">Pairing code used or expired</string>
+    <string name="local_http_refresh_code">Refresh pairing code</string>
+    <string name="local_http_remembered_devices">Remembered devices (%1$d)</string>
+    <string name="local_http_no_remembered_devices">No remembered devices yet. Once paired, a browser reconnects automatically on the same address.</string>
+    <string name="local_http_forget_device">Forget</string>
+    <string name="local_http_forget_all_devices">Forget all devices</string>
+    <string name="local_http_stop">Stop</string>
+    <string name="local_http_permission">Grant notification access to read music</string>
+    <string name="local_http_start_failed">Could not start local display. Check notification access and try again.</string>
+    <string name="local_http_port_failed">Could not listen on port %1$d. Stop sharing and choose another port.</string>
+    <string name="local_http_hotspot">Open network settings to enable hotspot</string>
+    <string name="local_http_connected">Connected viewers: %1$d</string>
+    <string name="local_http_waiting">Waiting for a browser</string>
+    <string name="local_http_no_network">Enable the phone hotspot or connect to Wi-Fi to show a local address.</string>
+    <string name="local_http_pairing_code">Pairing code: %1$s</string>
+    <string name="local_http_pairing_help">The code expires after 10 minutes or one pairing. Paired devices are remembered automatically; refresh the code to pair another device.</string>
+    <string name="local_http_phone_preview">Phone-only preview: http://127.0.0.1:%1$d</string>
+    <string name="local_http_port">Local port (1024–65535)</string>
+    <string name="local_http_show_artwork">Show album artwork</string>
+    <string name="local_http_show_lyrics">Show lyrics</string>
+    <string name="local_http_large_text">Extra-large lyrics</string>
+    <string name="local_http_auto_scroll">Follow current lyric</string>
+    <string name="local_http_offset">Additional lyric delay: %1$d ms</string>
+    <string name="local_http_offset_help">Positive values delay lyrics. Added to the existing lyric offset; only affects this webpage.</string>
+    <string name="local_http_contact_none">No page request received on this address yet</string>
+    <string name="local_http_contact_page">Page request received during this session (browser not identified)</string>
+    <string name="local_http_contact_paired">Browser paired during this session</string>
+    <string name="local_http_contact_stream">Live stream established during this session</string>
+    <string name="local_http_contact_tcp">TCP connection received; no valid page request yet</string>
+</resources>

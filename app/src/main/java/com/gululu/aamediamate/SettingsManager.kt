@@ -49,7 +49,7 @@ object SettingsManager {
             put(KEY_SHOW_NEXT_LYRIC_LINE, getShowNextLyricLine(context))
             put(KEY_SHOW_SOURCE_APP, getShowSourceApp(context))
             put(KEY_LYRICS_TIMING_OFFSET, getLyricsTimingOffset(context))
-            (com.gululu.aamediamate.tesla.TeslaSettings.BOOLEAN_KEYS + setOf("tesla_offset_ms", "tesla_port"))
+            (com.gululu.aamediamate.localhttp.LocalHttpSettings.BOOLEAN_KEYS + setOf("local_http_offset_ms", "local_http_port"))
                 .forEach { key -> prefs.all[key]?.let { put(key, it) } }
 
             if (includeSecrets) {
@@ -63,10 +63,10 @@ object SettingsManager {
         val settings = validateBackupSettings(source)
         val editor = getPrefs(context).edit()
         editor.apply {
-            com.gululu.aamediamate.tesla.TeslaSettings.BOOLEAN_KEYS.forEach { key ->
+            com.gululu.aamediamate.localhttp.LocalHttpSettings.BOOLEAN_KEYS.forEach { key ->
                 settings.optBooleanOrNull(key)?.let { putBoolean(key, it) }
             }
-            listOf("tesla_offset_ms", "tesla_port").forEach { key ->
+            listOf("local_http_offset_ms", "local_http_port").forEach { key ->
                 settings.optIntOrNull(key)?.let { putInt(key, it) }
             }
             settings.optBooleanOrNull(KEY_LYRICS_ENABLED)?.let { putBoolean(KEY_LYRICS_ENABLED, it) }
@@ -118,7 +118,8 @@ object SettingsManager {
         getPrefs(context).unregisterOnSharedPreferenceChangeListener(listener)
     }
 
-    internal fun affectsPlayback(key: String?): Boolean = key != KEY_LANGUAGE && key?.startsWith("tesla_") != true
+    internal fun affectsPlayback(key: String?): Boolean =
+        key != KEY_LANGUAGE && key?.startsWith(com.gululu.aamediamate.localhttp.LocalHttpSettings.PREFIX) != true
 
     internal fun playbackSettingsSignature(context: Context): String {
         val settings = getPrefs(context).all.toSortedMap().filterKeys { it != KEY_BRIDGED_APPS && affectsPlayback(it) }

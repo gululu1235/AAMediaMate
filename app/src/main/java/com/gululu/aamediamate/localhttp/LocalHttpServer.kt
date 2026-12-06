@@ -1,4 +1,4 @@
-package com.gululu.aamediamate.tesla
+package com.gululu.aamediamate.localhttp
 
 import fi.iki.elonen.NanoHTTPD
 import java.io.ByteArrayInputStream
@@ -16,11 +16,11 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Paired, read-only HTTP endpoint. Browser authorities are independent of the bind address. */
-internal class TeslaWebServer(
+internal class LocalHttpServer(
     private val address: String,
     private val portNumber: Int,
-    private val pairing: TeslaPairing,
-    private val content: () -> TeslaWebContent,
+    private val pairing: LocalHttpPairing,
+    private val content: () -> LocalHttpContent,
     private val asset: (String) -> ByteArray,
     private val now: () -> Long,
     private val streamsAvailable: Semaphore,
@@ -88,15 +88,17 @@ internal class TeslaWebServer(
                 return text(Response.Status.BAD_REQUEST, "Invalid pairing body")
             }
             session.parseBody(mutableMapOf())
-            val token = pairing.pair(session.parameters["code"]?.singleOrNull().orEmpty())
-                ?: return text(Response.Status.FORBIDDEN, "Pairing code expired or incorrect; reset it on the phone")
+            val token = pairing.pair(
+                session.parameters["code"]?.singleOrNull().orEmpty(),
+                session.headers["user-agent"]
+            ) ?: return text(Response.Status.FORBIDDEN, "Pairing code expired or incorrect; reset it on the phone")
             connectionEvent("Local HTTP browser paired")
             return json("{\"paired\":true}").apply {
-                addHeader("Set-Cookie", "tesla_session=$token; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200")
+                addHeader("Set-Cookie", "local_http_session=$token; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000")
             }
         }
         val token = session.headers["cookie"]?.split(';')?.map { it.trim() }
-            ?.firstOrNull { it.startsWith("tesla_session=") }?.substringAfter('=')
+            ?.firstOrNull { it.startsWith("local_http_session=") }?.substringAfter('=')
         if (!pairing.accepts(token)) return text(Response.Status.UNAUTHORIZED, "Pair on the phone first")
         if (session.method != Method.GET) return text(Response.Status.METHOD_NOT_ALLOWED, "Read-only endpoint")
         val current = content()
@@ -147,6 +149,7 @@ internal class TeslaWebServer(
 
     fun publish(state: String) { streams.forEach { it.offer(state) } }
     fun disconnectViewers() { streams.toList().forEach { it.close() } }
+    fun disconnectRevokedViewers() { streams.toList().forEach { if (!it.isAuthorized()) it.close() } }
     override fun stop() { disconnectViewers(); super.stop(); runner.shutdown() }
 
     private fun text(status: Response.Status, body: String) = newFixedLengthResponse(status, "text/plain; charset=utf-8", body)
@@ -159,6 +162,7 @@ internal class TeslaWebServer(
         private var frame = ByteArray(0)
         private var offset = 0
 
+        fun isAuthorized(): Boolean = pairing.accepts(token)
         @Synchronized fun offer(state: String) { pending.poll(); pending.offer(state) }
         override fun read(): Int {
             val byte = ByteArray(1)
@@ -192,7 +196,7 @@ internal class TeslaWebServer(
     private class LimitedRunner : AsyncRunner {
         private val active = ConcurrentHashMap.newKeySet<ClientHandler>()
         private val capacity = Semaphore(12)
-        private val executor = Executors.newFixedThreadPool(12) { task -> Thread(task, "Local HTTP HTTP").apply { isDaemon = true } }
+        private val executor = Executors.newFixedThreadPool(12) { task -> Thread(task, "LocalHttpServer").apply { isDaemon = true } }
         override fun exec(clientHandler: ClientHandler) {
             if (!capacity.tryAcquire()) { clientHandler.close(); return }
             active.add(clientHandler)

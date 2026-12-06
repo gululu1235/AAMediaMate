@@ -1,10 +1,10 @@
-package com.gululu.aamediamate.tesla
+package com.gululu.aamediamate.localhttp
 
 import java.net.InetSocketAddress
 import java.net.Socket
 
 /** Local-only transport diagnostics. Never authenticates, fetches music, or resolves DNS. */
-internal object TeslaConnectionProbe {
+internal object LocalHttpConnectionProbe {
     fun reachable(address: String, port: Int): Boolean {
         require(address == "127.0.0.1")
         return runCatching {

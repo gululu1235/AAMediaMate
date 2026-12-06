@@ -1,4 +1,4 @@
-package com.gululu.aamediamate.tesla
+package com.gululu.aamediamate.localhttp
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -15,7 +15,7 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.util.UUID
 
-internal data class TeslaWebContent(
+internal data class LocalHttpContent(
     val state: String = "{}",
     val trackId: String = "",
     val lyricsRevision: Long = 0,
@@ -25,13 +25,13 @@ internal data class TeslaWebContent(
 )
 
 /** Publishes original metadata and complete lyrics; all mutations are confined to the main thread. */
-internal class TeslaPlaybackRepository(
+internal class LocalHttpPlaybackRepository(
     private val context: Context,
     private val scope: CoroutineScope,
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val onChanged: (String) -> Unit
 ) {
-    @Volatile var content = TeslaWebContent()
+    @Volatile var content = LocalHttpContent()
         private set
     private val sessionId = UUID.randomUUID().toString()
     private var sequence = 0L
@@ -45,7 +45,7 @@ internal class TeslaPlaybackRepository(
     private var artSource: Bitmap? = null
     private var artworkLoading = false
     private var lyricsStatus = "waiting"
-    private var settings = TeslaSettings.read(context)
+    private var settings = LocalHttpSettings.read(context)
     private val edits = scope.launch {
         LyricsRepository.lyricsUpdatedFlow.collect { key ->
             val current = info
@@ -56,7 +56,7 @@ internal class TeslaPlaybackRepository(
     init { publish() }
 
     fun accept(next: MediaInfo?, known: Boolean) {
-        val nextKey = next?.let(TeslaSourceClock::trackKey)
+        val nextKey = next?.let(MediaSourceClock::trackKey)
         val changed = nextKey != trackKey
         info = next
         positionKnown = known
@@ -68,7 +68,7 @@ internal class TeslaPlaybackRepository(
             artJob?.cancel()
             artSource = null
             artworkLoading = false
-            content = TeslaWebContent(trackId = trackId, lyricsRevision = content.lyricsRevision + 1,
+            content = LocalHttpContent(trackId = trackId, lyricsRevision = content.lyricsRevision + 1,
                 artworkRevision = content.artworkRevision + 1)
         }
         val bitmap = next?.albumArt
@@ -79,7 +79,7 @@ internal class TeslaPlaybackRepository(
     }
 
     fun refreshSettings(reloadLyrics: Boolean) {
-        val next = TeslaSettings.read(context)
+        val next = LocalHttpSettings.read(context)
         val lyricsChanged = next.showLyrics != settings.showLyrics
         val artChanged = next.showArtwork != settings.showArtwork
         settings = next
@@ -178,5 +178,5 @@ internal class TeslaPlaybackRepository(
         onChanged(json)
     }
 
-    fun close() { generation++; edits.cancel(); lyricJob?.cancel(); artJob?.cancel(); artSource = null; info = null; content = TeslaWebContent() }
+    fun close() { generation++; edits.cancel(); lyricJob?.cancel(); artJob?.cancel(); artSource = null; info = null; content = LocalHttpContent() }
 }

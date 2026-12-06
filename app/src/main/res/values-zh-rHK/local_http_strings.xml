@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_http_title">本機 HTTP 服務</string>
+    <string name="local_http_description">透過瀏覽器顯示手機目前音樂的封面和捲動歌詞。將裝置連接同一本機網路，開啟下方網址並輸入配對碼。</string>
+    <string name="local_http_enable">開啟本機 HTTP 服務</string>
+    <string name="local_http_home_shortcut">在主頁顯示本機 HTTP 服務開關</string>
+    <string name="local_http_start">啟動</string>
+    <string name="local_http_session_only">預設關閉。每次使用手動開啟；應用程式重新啟動後不會自動恢復分享。</string>
+    <string name="local_http_notification_code">配對碼：%1$s</string>
+    <string name="local_http_notification_connected_code">已連接 %1$d 台 · 配對碼：%2$s</string>
+    <string name="local_http_notification_connected">已連接 %1$d 台裝置</string>
+    <string name="local_http_notification_code_expired">配對碼已使用或過期，點按「新配對碼」新增裝置</string>
+    <string name="local_http_new_code">新配對碼</string>
+    <string name="local_http_code_expired">配對碼已使用或過期</string>
+    <string name="local_http_refresh_code">重新整理配對碼</string>
+    <string name="local_http_remembered_devices">已記住的裝置（%1$d）</string>
+    <string name="local_http_no_remembered_devices">暫無已記住的裝置。瀏覽器配對一次後，透過同一網址存取將自動免配對連線。</string>
+    <string name="local_http_forget_device">移除</string>
+    <string name="local_http_forget_all_devices">忘記全部裝置</string>
+    <string name="local_http_stop">停止</string>
+    <string name="local_http_permission">授予通知存取權限以讀取音樂</string>
+    <string name="local_http_start_failed">無法啟動本機顯示，請檢查通知存取權限後重試。</string>
+    <string name="local_http_port_failed">無法監聽連接埠 %1$d，請停止分享並更換連接埠。</string>
+    <string name="local_http_hotspot">開啟網路設定以啟用熱點</string>
+    <string name="local_http_connected">已連接的瀏覽器：%1$d</string>
+    <string name="local_http_waiting">等待瀏覽器連接</string>
+    <string name="local_http_no_network">請開啟手機熱點或連接 Wi-Fi，以顯示本機存取網址。</string>
+    <string name="local_http_pairing_code">配對碼：%1$s</string>
+    <string name="local_http_pairing_help">配對碼 10 分鐘內有效，成功配對一次後失效。已配對的裝置會自動記住，下次無需重新配對；配對其他裝置請重新整理配對碼。</string>
+    <string name="local_http_phone_preview">僅手機本機預覽：http://127.0.0.1:%1$d</string>
+    <string name="local_http_port">本機連接埠（1024–65535）</string>
+    <string name="local_http_show_artwork">顯示專輯封面</string>
+    <string name="local_http_show_lyrics">顯示歌詞</string>
+    <string name="local_http_large_text">超大歌詞字體</string>
+    <string name="local_http_auto_scroll">自動跟隨目前歌詞</string>
+    <string name="local_http_offset">額外歌詞延遲：%1$d 毫秒</string>
+    <string name="local_http_offset_help">正值延後歌詞顯示。與現有歌詞偏移疊加，僅影響此網頁。</string>
+    <string name="local_http_contact_none">此位址尚未收到頁面請求</string>
+    <string name="local_http_contact_page">本次已收到頁面請求（未識別瀏覽器類型）</string>
+    <string name="local_http_contact_paired">本次已完成瀏覽器配對</string>
+    <string name="local_http_contact_stream">本次已建立即時連線</string>
+    <string name="local_http_contact_tcp">已收到 TCP 連線，尚未收到有效頁面請求</string>
+</resources>

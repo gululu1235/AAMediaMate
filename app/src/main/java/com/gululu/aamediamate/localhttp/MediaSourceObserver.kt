@@ -1,4 +1,4 @@
-package com.gululu.aamediamate.tesla
+package com.gululu.aamediamate.localhttp
 
 import android.content.ComponentName
 import android.content.Context
@@ -16,7 +16,7 @@ import com.gululu.aamediamate.models.MediaInfo
 import kotlin.math.abs
 
 /** Observes original sessions without creating a session or applying Android Auto filters. Main-thread owned. */
-internal class TeslaSourceObserver(
+internal class MediaSourceObserver(
     private val context: Context,
     private val decorateArtwork: Boolean = false,
     private val onChanged: (MediaInfo?, Boolean) -> Unit
@@ -28,7 +28,7 @@ internal class TeslaSourceObserver(
     private var selected: MediaController? = null
     private var registered = false
     private var closed = false
-    private val clock = TeslaSourceClock()
+    private val clock = MediaSourceClock()
     private var metadataAt = 0L
     private val listener = MediaSessionManager.OnActiveSessionsChangedListener { refreshControllers() }
 
@@ -108,7 +108,7 @@ internal class TeslaSourceObserver(
 }
 
 /** Keeps an old track's carried position from jumping a new track to its final lyric. */
-internal class TeslaSourceClock {
+internal class MediaSourceClock {
     private var previous: MediaInfo? = null
     private var correctionAt: Long? = null
     private var correctedKey: String? = null

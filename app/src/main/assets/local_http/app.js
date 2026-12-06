@@ -4,9 +4,9 @@
   const language = navigator.language || 'en';
   const traditional = /zh-(TW|HK|MO|Hant)/i.test(language);
   const zh = /^zh/i.test(language);
-  const en = { connect: 'Connect', pairTitle: 'Connect your phone', pairHelp: 'Enter the six-digit code in local HTTP service settings on your phone.', code: 'Pairing code', pairError: 'Code incorrect or expired. Reset pairing on your phone and try again.', offline: 'Reconnecting…', online: 'Connected', paused: 'Paused', waiting: 'Waiting for music on your phone', loading: 'Finding lyrics…', missing: 'No timed lyrics for this song', error: 'Lyrics could not be loaded', disabled: 'Lyrics hidden', unknown: 'Playback position unavailable', follow: 'Back to current lyric', now: 'NOW PLAYING', network: 'Connection failed. Check the hotspot and sharing settings.' };
-  const simplified = { connect: '连接', pairTitle: '连接你的手机', pairHelp: '输入手机 本地 HTTP 服务设置中的六位配对码。', code: '配对码', pairError: '配对码错误或已过期，请在手机上重置配对后重试。', offline: '正在重新连接…', online: '已连接', paused: '已暂停', waiting: '等待手机播放音乐', loading: '正在查找歌词…', missing: '这首歌暂无时间轴歌词', error: '歌词加载失败', disabled: '歌词已隐藏', unknown: '无法获取播放进度', follow: '回到当前歌词', now: '正在播放', network: '连接失败，请检查热点和分享设置。' };
-  const trad = { connect: '連接', pairTitle: '連接你的手機', pairHelp: '輸入手機 本機 HTTP 服務設定中的六位配對碼。', code: '配對碼', pairError: '配對碼錯誤或已過期，請在手機上重設配對後重試。', offline: '正在重新連接…', online: '已連接', paused: '已暫停', waiting: '等待手機播放音樂', loading: '正在尋找歌詞…', missing: '這首歌暫無時間軸歌詞', error: '歌詞載入失敗', disabled: '歌詞已隱藏', unknown: '無法取得播放進度', follow: '回到目前歌詞', now: '正在播放', network: '連接失敗，請檢查熱點和分享設定。' };
+  const en = { connect: 'Connect', pairTitle: 'Connect your phone', pairHelp: 'Enter the six-digit code in local HTTP service settings or the notification on your phone.', code: 'Pairing code', pairError: 'Code incorrect or expired. Refresh the pairing code on your phone and try again.', offline: 'Reconnecting…', online: 'Connected', paused: 'Paused', waiting: 'Waiting for music on your phone', loading: 'Finding lyrics…', missing: 'No timed lyrics for this song', error: 'Lyrics could not be loaded', disabled: 'Lyrics hidden', unknown: 'Playback position unavailable', follow: 'Back to current lyric', now: 'NOW PLAYING', network: 'Connection failed. Check the hotspot and sharing settings.' };
+  const simplified = { connect: '连接', pairTitle: '连接你的手机', pairHelp: '输入手机通知栏或本地 HTTP 服务设置中的六位配对码。', code: '配对码', pairError: '配对码错误或已过期，请在手机上刷新配对码后重试。', offline: '正在重新连接…', online: '已连接', paused: '已暂停', waiting: '等待手机播放音乐', loading: '正在查找歌词…', missing: '这首歌暂无时间轴歌词', error: '歌词加载失败', disabled: '歌词已隐藏', unknown: '无法获取播放进度', follow: '回到当前歌词', now: '正在播放', network: '连接失败，请检查热点和分享设置。' };
+  const trad = { connect: '連接', pairTitle: '連接你的手機', pairHelp: '輸入手機通知欄或本機 HTTP 服務設定中的六位配對碼。', code: '配對碼', pairError: '配對碼錯誤或已過期，請在手機上重新整理配對碼後重試。', offline: '正在重新連接…', online: '已連接', paused: '已暫停', waiting: '等待手機播放音樂', loading: '正在尋找歌詞…', missing: '這首歌暫無時間軸歌詞', error: '歌詞載入失敗', disabled: '歌詞已隱藏', unknown: '無法取得播放進度', follow: '回到目前歌詞', now: '正在播放', network: '連接失敗，請檢查熱點和分享設定。' };
   const t = zh ? (traditional ? trad : simplified) : en;
   document.documentElement.lang = zh ? (traditional ? 'zh-Hant' : 'zh-Hans') : 'en';
   [['pair-title','pairTitle'],['pair-help','pairHelp'],['code-label','code'],['pair-button','connect'],['follow','follow'],['now-playing','now']].forEach(([id,key]) => { $(id).textContent = t[key]; });
@@ -16,7 +16,7 @@
   let calibrating = false, connectionEpoch = 0, pairingVisible = false;
   const scroll = $('lyrics-scroll');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const position = () => TeslaTimeline.position(state, performance.now(), receivedAt, clockOffset, lastSeen);
+  const position = () => LocalHttpTimeline.position(state, performance.now(), receivedAt, clockOffset, lastSeen);
 
   function showPairing() {
     if (source) source.close();
@@ -59,7 +59,7 @@
   }
 
   function apply(next) {
-    if (!TeslaTimeline.accepts(state, next)) return;
+    if (!LocalHttpTimeline.accepts(state, next)) return;
     const oldPosition = position();
     const changed = !state || state.sessionId !== next.sessionId || state.trackId !== next.trackId;
     if (state && state.sessionId !== next.sessionId) { clockOffset = null; connectionEpoch++; }
@@ -151,7 +151,7 @@
     const pos = position();
     $('position').textContent = formatTime(pos); $('duration').textContent = formatTime(state.durationMs);
     $('progress-fill').style.width = `${state.durationMs > 0 ? pos / state.durationMs * 100 : 0}%`;
-    const next = state.positionKnown ? TeslaTimeline.lineIndex(lines, pos, state.effectiveOffsetMs) : -1;
+    const next = state.positionKnown ? LocalHttpTimeline.lineIndex(lines, pos, state.effectiveOffsetMs) : -1;
     const resumed = followAfter > 0 && performance.now() >= followAfter;
     if (resumed) followAfter = 0;
     if (next !== line) {

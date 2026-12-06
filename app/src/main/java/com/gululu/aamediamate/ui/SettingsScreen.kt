@@ -31,7 +31,7 @@ fun SettingsScreen(
     onNavigateToBridgedApps: () -> Unit = {},
     onNavigateToDisplaySettings: () -> Unit = {},
     onNavigateToDiagnosticLogs: () -> Unit = {},
-    onNavigateToTesla: () -> Unit = {}
+    onNavigateToLocalHttp: () -> Unit = {}
 ) {
     BackHandler {
         onBack()
@@ -133,9 +133,9 @@ fun SettingsScreen(
                 )
             }
 
-            // Display Settings Button
-            OutlinedButton(onClick = onNavigateToTesla, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.tesla_title))
+            // Local HTTP Service Button
+            OutlinedButton(onClick = onNavigateToLocalHttp, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.local_http_title))
             }
 
             OutlinedButton(
