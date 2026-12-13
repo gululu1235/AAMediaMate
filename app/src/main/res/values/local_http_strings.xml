@@ -21,7 +21,6 @@
     <string name="local_http_permission">Grant notification access to read music</string>
     <string name="local_http_start_failed">Could not start local display. Check notification access and try again.</string>
     <string name="local_http_port_failed">Could not listen on port %1$d. Stop sharing and choose another port.</string>
-    <string name="local_http_hotspot">Open network settings to enable hotspot</string>
     <string name="local_http_connected">Connected viewers: %1$d</string>
     <string name="local_http_waiting">Waiting for a browser</string>
     <string name="local_http_no_network">Enable the phone hotspot or connect to Wi-Fi to show a local address.</string>

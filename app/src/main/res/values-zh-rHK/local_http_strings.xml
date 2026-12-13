@@ -21,7 +21,6 @@
     <string name="local_http_permission">授予通知存取權限以讀取音樂</string>
     <string name="local_http_start_failed">無法啟動本機顯示，請檢查通知存取權限後重試。</string>
     <string name="local_http_port_failed">無法監聽連接埠 %1$d，請停止分享並更換連接埠。</string>
-    <string name="local_http_hotspot">開啟網路設定以啟用熱點</string>
     <string name="local_http_connected">已連接的瀏覽器：%1$d</string>
     <string name="local_http_waiting">等待瀏覽器連接</string>
     <string name="local_http_no_network">請開啟手機熱點或連接 Wi-Fi，以顯示本機存取網址。</string>

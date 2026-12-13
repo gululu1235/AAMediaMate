@@ -4,9 +4,9 @@ package com.gululu.aamediamate.ui
 
 import android.content.Intent
 import android.content.SharedPreferences
-import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,11 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.gululu.aamediamate.R
 import com.gululu.aamediamate.SettingsManager
-import com.gululu.aamediamate.openNotificationAccessSettings
 import com.gululu.aamediamate.localhttp.LocalHttpConnectionStage
 import com.gululu.aamediamate.localhttp.LocalHttpService
 import com.gululu.aamediamate.localhttp.LocalHttpSettings
@@ -76,10 +79,6 @@ fun LocalHttpSettingsScreen(
             }
             Text(stringResource(R.string.local_http_session_only), style = MaterialTheme.typography.bodySmall)
             status.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            OutlinedButton(onClick = { openNotificationAccessSettings(context) }) { Text(stringResource(R.string.local_http_permission)) }
-            OutlinedButton(onClick = {
-                runCatching { context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
-            }) { Text(stringResource(R.string.local_http_hotspot)) }
             if (status.running) {
                 Text(if (status.clients > 0) stringResource(R.string.local_http_connected, status.clients) else stringResource(R.string.local_http_waiting))
                 if (status.addresses.isEmpty()) Text(stringResource(R.string.local_http_no_network))
@@ -108,7 +107,33 @@ fun LocalHttpSettingsScreen(
                 OutlinedButton(onClick = { LocalHttpService.refreshPairingCode(context) }) {
                     Text(stringResource(R.string.local_http_refresh_code))
                 }
-                SelectionContainer { Text(stringResource(R.string.local_http_phone_preview, status.port)) }
+                val previewUrl = "http://127.0.0.1:${status.port}"
+                val previewText = stringResource(R.string.local_http_phone_preview, status.port)
+                val linkColor = MaterialTheme.colorScheme.primary
+                val previewAnnotated = remember(previewText, previewUrl, linkColor) {
+                    buildAnnotatedString {
+                        append(previewText)
+                        val start = previewText.indexOf(previewUrl)
+                        if (start >= 0) {
+                            addStyle(
+                                style = SpanStyle(
+                                    color = linkColor,
+                                    textDecoration = TextDecoration.Underline
+                                ),
+                                start = start,
+                                end = start + previewUrl.length
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = previewAnnotated,
+                    modifier = Modifier.clickable {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, previewUrl.toUri()))
+                        }
+                    }
+                )
             }
             HorizontalDivider()
             Text(
