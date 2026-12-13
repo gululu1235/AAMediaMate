@@ -12,6 +12,7 @@
     <string name="refresh">刷新</string>
     <string name="clear">清空</string>
     <string name="simplify_chinese">繁体转简体</string>
+    <string name="traditionalize_chinese">简体转繁体</string>
     <string name="ignore_auto_supported_apps">忽略原生 Android Auto 播放器</string>
     <string name="lyrics_manager">歌词管理器</string>
     <string name="has_lyrics">有歌词</string>
@@ -172,15 +173,24 @@
 
     <!--Lyrics Cleanup Rules-->
     <string name="lyrics_cleanup_rules_title">歌词清理规则</string>
-    <string name="lyrics_cleanup_rules_subtitle">在自动搜索歌词前清理艺术家或歌曲名称。手动搜索不受影响。</string>
-    <string name="lyrics_cleanup_rules_hint">规则会从上到下依次执行。内置的 Lossless 规则可以编辑。</string>
+    <string name="lyrics_cleanup_rules_subtitle">在自动搜索歌词前清理或提取艺术家和歌曲名称。手动搜索不受影响。</string>
+    <string name="lyrics_cleanup_rules_hint">规则会从上到下依次执行。内置规则可以编辑。</string>
+    <string name="lyrics_cleanup_rules_app_hint">%1$s (%2$s) 专属规则。全局规则也会同时生效。</string>
     <string name="lyrics_cleanup_rules_empty">还没有清理规则。</string>
     <string name="lyrics_cleanup_rule_add">添加规则</string>
     <string name="lyrics_cleanup_rule_edit_title">编辑清理规则</string>
     <string name="lyrics_cleanup_rule_name">规则名称</string>
+    <string name="lyrics_cleanup_rule_app">应用范围</string>
+    <string name="lyrics_cleanup_app_all">全部应用</string>
+    <string name="lyrics_cleanup_rule_action">规则动作</string>
+    <string name="lyrics_cleanup_action_remove">删除匹配内容</string>
+    <string name="lyrics_cleanup_action_extract">提取艺术家与歌曲名称</string>
     <string name="lyrics_cleanup_rule_field">目标字段</string>
+    <string name="lyrics_cleanup_rule_source_field">来源字段</string>
     <string name="lyrics_cleanup_rule_pattern">Regex 规则</string>
     <string name="lyrics_cleanup_rule_pattern_hint">例如: (?i)\\s*[•·-]?\\s*Lossless\\s*$</string>
+    <string name="lyrics_cleanup_rule_extract_pattern_hint">使用 (?&lt;artist&gt;...) 和/或 (?&lt;title&gt;...)。例如: ^\\s*(?&lt;artist&gt;.+?)\\s*[•·]\\s*(?&lt;title&gt;.+?)(?:\\s*\\(\\d{2,4}\\))?\\s*$</string>
+    <string name="lyrics_cleanup_rule_extract_group_error">提取规则必须包含 (?&lt;title&gt;...) 或 (?&lt;artist&gt;...) 命名捕获组。</string>
     <string name="lyrics_cleanup_rule_enabled">已启用</string>
     <string name="lyrics_cleanup_rule_saved">清理规则已保存</string>
     <string name="lyrics_cleanup_rule_edit">编辑</string>
@@ -192,4 +202,5 @@
     <string name="lyrics_cleanup_ai_prompt_copy">复制 AI 提示词</string>
     <string name="lyrics_cleanup_ai_prompt_copied">提示词已复制</string>
     <string name="lyrics_cleanup_ai_prompt_text">I need a Kotlin Regex pattern for cleaning song metadata before lyric search.\n\nThe regex will be used with:\nRegex(pattern).replace(value, \"\").trim()\n\nRequirements:\n- Remove only the unwanted part I describe.\n- Do not remove legitimate song, artist, or title text.\n- Prefer matching suffixes only unless I explicitly ask otherwise.\n- Return only the regex pattern, no explanation.\n\nExample:\nIf the input is \"Green Day • Lossless\" and I want to remove the \"Lossless\" suffix, return:\n(?i)\\s*[•·-]?\\s*Lossless\\s*$\n\nMy cleanup need:\n[Describe what should be removed here]</string>
+    <string name="lyrics_cleanup_extract_ai_prompt_text">I need a Java/Kotlin Regex pattern for extracting song title and/or artist before lyric search.\n\nThe regex will be matched with Pattern.compile(pattern).matcher(source).find(), and named capture groups (?&lt;artist&gt;...) and/or (?&lt;title&gt;...) will replace artist and title.\n\nRequirements:\n- Define named capture groups (?&lt;artist&gt;...) and/or (?&lt;title&gt;...).\n- Leave non-matching strings unchanged.\n- Return only the regex pattern, no explanation.\n\nExample:\nIf the title input is \"Sarah McLachlan • Angel (98)\" and I want artist=\"Sarah McLachlan\" and title=\"Angel\", return:\n^\\s*(?&lt;artist&gt;.+?)\\s*[•·]\\s*(?&lt;title&gt;.+?)(?:\\s*\\(\\d{2,4}\\))?\\s*$\n\nMy extraction need:\n[Describe the input format and desired artist/title here]</string>
 </resources>

@@ -34,9 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.gululu.aamediamate.ChineseScript
 import com.gululu.aamediamate.R
 import com.gululu.aamediamate.SettingsManager
-import com.gululu.aamediamate.models.LanguageOption
 
 @Composable
 fun LyricsSettingsScreen(
@@ -51,18 +51,12 @@ fun LyricsSettingsScreen(
     val context = LocalContext.current
     var lyricsEnabled by remember { mutableStateOf(SettingsManager.getLyricsEnabled(context)) }
     var simplifyChinese by remember { mutableStateOf(SettingsManager.getSimplifyEnabled(context)) }
+    var traditionalizeChinese by remember { mutableStateOf(SettingsManager.getTraditionalizeEnabled(context)) }
     var lyricsTimingOffset by remember { mutableStateOf(SettingsManager.getLyricsTimingOffset(context)) }
     var showLyricsConfirmationDialog by remember { mutableStateOf(false) }
 
-    val selectedLanguage = remember {
-        listOf(
-            LanguageOption.SYSTEM,
-            LanguageOption.ENGLISH,
-            LanguageOption.SIMPLIFIED_CHINESE,
-            LanguageOption.TRADITIONAL_CHINESE
-        ).firstOrNull {
-            "${it.language}_${it.country}" == SettingsManager.getLanguagePreference(context)
-        } ?: LanguageOption.SYSTEM
+    val chineseScript = remember(context) {
+        SettingsManager.getEffectiveChineseScript(context)
     }
 
     Scaffold(
@@ -103,18 +97,34 @@ fun LyricsSettingsScreen(
                 )
             }
 
-            if (selectedLanguage == LanguageOption.SIMPLIFIED_CHINESE) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = stringResource(id = R.string.simplify_chinese), modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = simplifyChinese,
-                        enabled = lyricsEnabled,
-                        onCheckedChange = {
-                            simplifyChinese = it
-                            SettingsManager.setSimplifyEnabled(context, it)
-                        }
-                    )
+            when (chineseScript) {
+                ChineseScript.SIMPLIFIED -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = stringResource(id = R.string.simplify_chinese), modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = simplifyChinese,
+                            enabled = lyricsEnabled,
+                            onCheckedChange = {
+                                simplifyChinese = it
+                                SettingsManager.setSimplifyEnabled(context, it)
+                            }
+                        )
+                    }
                 }
+                ChineseScript.TRADITIONAL -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = stringResource(id = R.string.traditionalize_chinese), modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = traditionalizeChinese,
+                            enabled = lyricsEnabled,
+                            onCheckedChange = {
+                                traditionalizeChinese = it
+                                SettingsManager.setTraditionalizeEnabled(context, it)
+                            }
+                        )
+                    }
+                }
+                null -> Unit
             }
 
             Text(

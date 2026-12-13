@@ -263,7 +263,7 @@ class LocalHttpService : Service() {
         private const val NEW_CODE = "local_http.NEW_CODE"
         private const val FORGET_DEVICE = "local_http.FORGET_DEVICE"
         private const val EXTRA_DEVICE_ID = "device_id"
-        private val LYRIC_KEYS = setOf("simplify_chinese", "lyrics_providers", "lyrics_cleanup_rules", "lrc_api_uri", "lrc_api_auth_token", "api_key")
+        private val LYRIC_KEYS = setOf("simplify_chinese", "traditionalize_chinese", "language_pref", "lyrics_providers", "lyrics_cleanup_rules", "lrc_api_uri", "lrc_api_auth_token", "api_key")
         private val mutableStatus = MutableStateFlow(LocalHttpServiceStatus())
         /** Live status is process-local and deliberately excluded from backups. */
         val status = mutableStatus.asStateFlow()

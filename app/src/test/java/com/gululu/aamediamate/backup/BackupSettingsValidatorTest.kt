@@ -34,4 +34,13 @@ class BackupSettingsValidatorTest {
             fail("Expected missing fields")
         } catch (_: Exception) { }
     }
+
+    @Test fun invalidCleanupActionIsRejected() {
+        try {
+            BackupSettingsValidator.validate(
+                JSONObject("""{"lyrics_cleanup_rules":[{"id":"r1","name":"Bad","field":"TITLE","action":"UNKNOWN","pattern":".*"}]}""")
+            )
+            fail("Expected invalid cleanup action")
+        } catch (_: IllegalArgumentException) { }
+    }
 }

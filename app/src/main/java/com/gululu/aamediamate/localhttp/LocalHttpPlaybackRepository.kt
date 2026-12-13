@@ -103,7 +103,13 @@ internal class LocalHttpPlaybackRepository(
         val requestGeneration = generation
         lyricJob = scope.launch {
             try {
-                val lines = LyricCache.getOrFetchLyrics(context, source.title, source.artist, source.duration.toString())
+                val lines = LyricCache.getOrFetchLyrics(
+                    context,
+                    source.title,
+                    source.artist,
+                    source.duration.toString(),
+                    source.appPackageName
+                )
                 ensureActive()
                 if (requestGeneration != generation) return@launch
                 val json = withContext(workDispatcher) {

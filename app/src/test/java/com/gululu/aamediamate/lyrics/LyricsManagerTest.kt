@@ -1,10 +1,13 @@
 package com.gululu.aamediamate.lyrics
 
 import android.content.Context
+import com.gululu.aamediamate.LyricsChineseConversion
 import com.gululu.aamediamate.SettingsManager
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -22,8 +25,12 @@ class LyricsManagerTest {
     fun setUp() {
         mockContext = mockk(relaxed = true)
         mockkObject(SettingsManager)
-        // Mock the Simplified/Traditional conversion setting
-        every { SettingsManager.getSimplifyEnabled(any()) } returns true
+        every { SettingsManager.getLyricsChineseConversion(any()) } returns LyricsChineseConversion.TO_SIMPLIFIED
+    }
+
+    @After
+    fun tearDown() {
+        unmockkObject(SettingsManager)
     }
 
     @Test
@@ -78,5 +85,42 @@ class LyricsManagerTest {
         """.trimIndent()
         val result = LyricsManager.parseLrc(mockContext, lrc)
         assertEquals(0, result.size)
+    }
+
+    @Test
+    fun testParseLrc_convertsTraditionalToSimplified() {
+        every { SettingsManager.getLyricsChineseConversion(any()) } returns LyricsChineseConversion.TO_SIMPLIFIED
+        val lrc = "[00:01.00]繁體轉簡體 音樂歌詞"
+
+        val result = LyricsManager.parseLrc(mockContext, lrc)
+
+        assertEquals(1, result.size)
+        assertEquals("繁体转简体 音乐歌词", result[0].text)
+    }
+
+    @Test
+    fun testParseLrc_convertsSimplifiedToTraditional() {
+        every { SettingsManager.getLyricsChineseConversion(any()) } returns LyricsChineseConversion.TO_TRADITIONAL
+        val lrc = "[00:01.00]简体转繁体 音乐歌词"
+
+        val result = LyricsManager.parseLrc(mockContext, lrc)
+
+        assertEquals(1, result.size)
+        assertEquals("簡體轉繁體 音樂歌詞", result[0].text)
+    }
+
+    @Test
+    fun testParseLrc_preservesOriginalWhenConversionDisabled() {
+        every { SettingsManager.getLyricsChineseConversion(any()) } returns LyricsChineseConversion.NONE
+        val lrc = """
+            [00:01.00]简体歌词
+            [00:02.00]繁體歌詞
+        """.trimIndent()
+
+        val result = LyricsManager.parseLrc(mockContext, lrc)
+
+        assertEquals(2, result.size)
+        assertEquals("简体歌词", result[0].text)
+        assertEquals("繁體歌詞", result[1].text)
     }
 }

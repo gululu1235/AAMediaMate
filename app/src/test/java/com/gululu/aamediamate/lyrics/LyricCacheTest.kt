@@ -44,21 +44,21 @@ class LyricCacheTest {
     }
 
     @Test fun transientFailureDoesNotCreatePermanentMiss() = runTest {
-        coEvery { LyricsManager.getLyricsLrt(any(), any(), any(), any()) } throws IOException("offline")
+        coEvery { LyricsManager.getLyricsLrt(any(), any(), any(), any(), any()) } throws IOException("offline")
         try {
             LyricCache.getOrFetchLyrics(context, "Song", "Artist", "100")
             fail("Expected network failure")
         } catch (_: IOException) { }
         val key = LyricsRepository.keyFor("Song", "Artist")
         assertFalse(File(directory, "$key.lrt").exists())
-        coEvery { LyricsManager.getLyricsLrt(any(), any(), any(), any()) } returns "[00:00]online"
+        coEvery { LyricsManager.getLyricsLrt(any(), any(), any(), any(), any()) } returns "[00:00]online"
         assertEquals("online", LyricCache.getOrFetchLyrics(context, "Song", "Artist", "100").single().text)
     }
 
     @Test fun inFlightFetchCannotOverwriteUserEdit() = runTest {
         val started = CompletableDeferred<Unit>()
         val response = CompletableDeferred<String>()
-        coEvery { LyricsManager.getLyricsLrt(any(), any(), any(), any()) } coAnswers {
+        coEvery { LyricsManager.getLyricsLrt(any(), any(), any(), any(), any()) } coAnswers {
             started.complete(Unit)
             response.await()
         }
@@ -74,7 +74,7 @@ class LyricCacheTest {
     @Test fun deletingDuringFetchDoesNotRecreateFile() = runTest {
         val started = CompletableDeferred<Unit>()
         val response = CompletableDeferred<String>()
-        coEvery { LyricsManager.getLyricsLrt(any(), any(), any(), any()) } coAnswers {
+        coEvery { LyricsManager.getLyricsLrt(any(), any(), any(), any(), any()) } coAnswers {
             started.complete(Unit)
             response.await()
         }
@@ -90,7 +90,7 @@ class LyricCacheTest {
     @Test fun concurrentDisplaysShareOneProviderFetch() = runTest {
         val started = CompletableDeferred<Unit>()
         val response = CompletableDeferred<String>()
-        coEvery { LyricsManager.getLyricsLrt(any(), any(), any(), any()) } coAnswers {
+        coEvery { LyricsManager.getLyricsLrt(any(), any(), any(), any(), any()) } coAnswers {
             started.complete(Unit)
             response.await()
         }
@@ -99,6 +99,6 @@ class LyricCacheTest {
         val second = async { LyricCache.getOrFetchLyrics(context, "Shared", "Artist", "100") }
         response.complete("[00:00]shared")
         assertEquals(first.await(), second.await())
-        coVerify(exactly = 1) { LyricsManager.getLyricsLrt(any(), "Shared", "Artist", "100") }
+        coVerify(exactly = 1) { LyricsManager.getLyricsLrt(any(), "Shared", "Artist", "100", any()) }
     }
 }

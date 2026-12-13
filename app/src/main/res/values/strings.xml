@@ -12,6 +12,7 @@
     <string name="refresh">Refresh</string>
     <string name="clear">Clear</string>
     <string name="simplify_chinese">Traditional to Simplified</string>
+    <string name="traditionalize_chinese">Simplified to Traditional</string>
     <string name="ignore_auto_supported_apps">Ignore Native Android Auto Players</string>
     <string name="lyrics_manager">Lyrics Manager</string>
     <string name="has_lyrics">With Lyrics</string>
@@ -172,15 +173,24 @@
 
     <!--Lyrics Cleanup Rules-->
     <string name="lyrics_cleanup_rules_title">Lyrics Cleanup Rules</string>
-    <string name="lyrics_cleanup_rules_subtitle">Clean artist/title text before automatic lyric searches. Manual search is unchanged.</string>
-    <string name="lyrics_cleanup_rules_hint">Rules run from top to bottom. The built-in Lossless rule is editable.</string>
+    <string name="lyrics_cleanup_rules_subtitle">Clean or extract artist/title text before automatic lyric searches. Manual search is unchanged.</string>
+    <string name="lyrics_cleanup_rules_hint">Rules run from top to bottom. Built-in rules are editable.</string>
+    <string name="lyrics_cleanup_rules_app_hint">Rules for %1$s (%2$s). Global rules also apply.</string>
     <string name="lyrics_cleanup_rules_empty">No cleanup rules yet.</string>
     <string name="lyrics_cleanup_rule_add">Add Rule</string>
     <string name="lyrics_cleanup_rule_edit_title">Edit Cleanup Rule</string>
     <string name="lyrics_cleanup_rule_name">Rule Name</string>
+    <string name="lyrics_cleanup_rule_app">App Scope</string>
+    <string name="lyrics_cleanup_app_all">All Apps</string>
+    <string name="lyrics_cleanup_rule_action">Rule Action</string>
+    <string name="lyrics_cleanup_action_remove">Remove Match</string>
+    <string name="lyrics_cleanup_action_extract">Extract Artist &amp; Title</string>
     <string name="lyrics_cleanup_rule_field">Target Field</string>
+    <string name="lyrics_cleanup_rule_source_field">Source Field</string>
     <string name="lyrics_cleanup_rule_pattern">Regex Pattern</string>
     <string name="lyrics_cleanup_rule_pattern_hint">Example: (?i)\\s*[•·-]?\\s*Lossless\\s*$</string>
+    <string name="lyrics_cleanup_rule_extract_pattern_hint">Use (?&lt;artist&gt;...) and/or (?&lt;title&gt;...). Example: ^\\s*(?&lt;artist&gt;.+?)\\s*[•·]\\s*(?&lt;title&gt;.+?)(?:\\s*\\(\\d{2,4}\\))?\\s*$</string>
+    <string name="lyrics_cleanup_rule_extract_group_error">Extract regex must define (?&lt;title&gt;...) or (?&lt;artist&gt;...).</string>
     <string name="lyrics_cleanup_rule_enabled">Enabled</string>
     <string name="lyrics_cleanup_rule_saved">Cleanup rule saved</string>
     <string name="lyrics_cleanup_rule_edit">Edit</string>
@@ -192,4 +202,5 @@
     <string name="lyrics_cleanup_ai_prompt_copy">Copy AI Prompt</string>
     <string name="lyrics_cleanup_ai_prompt_copied">Prompt copied</string>
     <string name="lyrics_cleanup_ai_prompt_text">I need a Kotlin Regex pattern for cleaning song metadata before lyric search.\n\nThe regex will be used with:\nRegex(pattern).replace(value, \"\").trim()\n\nRequirements:\n- Remove only the unwanted part I describe.\n- Do not remove legitimate song, artist, or title text.\n- Prefer matching suffixes only unless I explicitly ask otherwise.\n- Return only the regex pattern, no explanation.\n\nExample:\nIf the input is \"Green Day • Lossless\" and I want to remove the \"Lossless\" suffix, return:\n(?i)\\s*[•·-]?\\s*Lossless\\s*$\n\nMy cleanup need:\n[Describe what should be removed here]</string>
+    <string name="lyrics_cleanup_extract_ai_prompt_text">I need a Java/Kotlin Regex pattern for extracting song title and/or artist before lyric search.\n\nThe regex will be matched with Pattern.compile(pattern).matcher(source).find(), and named capture groups (?&lt;artist&gt;...) and/or (?&lt;title&gt;...) will replace artist and title.\n\nRequirements:\n- Define named capture groups (?&lt;artist&gt;...) and/or (?&lt;title&gt;...).\n- Leave non-matching strings unchanged.\n- Return only the regex pattern, no explanation.\n\nExample:\nIf the title input is \"Sarah McLachlan • Angel (98)\" and I want artist=\"Sarah McLachlan\" and title=\"Angel\", return:\n^\\s*(?&lt;artist&gt;.+?)\\s*[•·]\\s*(?&lt;title&gt;.+?)(?:\\s*\\(\\d{2,4}\\))?\\s*$\n\nMy extraction need:\n[Describe the input format and desired artist/title here]</string>
 </resources>

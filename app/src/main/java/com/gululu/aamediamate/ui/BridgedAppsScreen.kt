@@ -28,7 +28,10 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 @Composable
-fun BridgedAppsScreen(onBack: () -> Unit) {
+fun BridgedAppsScreen(
+    onOpenLyricsCleanupRules: (packageName: String, appName: String) -> Unit = { _, _ -> },
+    onBack: () -> Unit
+) {
     BackHandler {
         onBack()
     }
@@ -96,6 +99,9 @@ fun BridgedAppsScreen(onBack: () -> Unit) {
                         onToggleSwapRwFf = { enabled ->
                             SettingsManager.setAppSwapRewindFastForward(context, app.packageName, enabled)
                             bridgedApps = SettingsManager.getBridgedApps(context)
+                        },
+                        onOpenLyricsCleanupRules = {
+                            onOpenLyricsCleanupRules(app.packageName, app.appName)
                         }
                     )
                 }
@@ -109,7 +115,8 @@ private fun BridgedAppItem(
     app: BridgedApp,
     onToggleLyrics: (Boolean) -> Unit,
     onToggleHeadUnitControl: (Boolean) -> Unit,
-    onToggleSwapRwFf: (Boolean) -> Unit
+    onToggleSwapRwFf: (Boolean) -> Unit,
+    onOpenLyricsCleanupRules: () -> Unit
 ) {
     val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
     var expanded by remember { mutableStateOf(false) }
@@ -212,6 +219,14 @@ private fun BridgedAppItem(
                         checked = app.swapRewindFastForward,
                         onCheckedChange = onToggleSwapRwFf
                     )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onOpenLyricsCleanupRules,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(id = R.string.lyrics_cleanup_rules_title))
                 }
             }
         }

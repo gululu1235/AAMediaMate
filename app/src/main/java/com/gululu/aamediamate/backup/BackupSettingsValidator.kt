@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /** Validates a complete import before any preference is changed. */
 internal object BackupSettingsValidator {
-    private val booleans = setOf("lyrics_enabled", "simplify_chinese", "ignore_native_auto_apps",
+    private val booleans = setOf("lyrics_enabled", "simplify_chinese", "traditionalize_chinese", "ignore_native_auto_apps",
         "combine_app_icon_and_album_art", "show_album_name", "show_next_lyric_line", "show_source_app") +
         com.gululu.aamediamate.localhttp.LocalHttpSettings.BOOLEAN_KEYS
     private val strings = setOf("lrc_api_uri", "language_pref", "api_key", "lrc_api_auth_token")
@@ -92,6 +92,13 @@ internal object BackupSettingsValidator {
                 text("pattern", true)
                 text("field")
                 require(item.getString("field") in setOf("TITLE", "ARTIST")) { "Invalid cleanup field" }
+                if (item.has("action")) {
+                    text("action")
+                    require(item.getString("action") in setOf("REMOVE", "EXTRACT")) { "Invalid cleanup action" }
+                }
+                if (item.has("packageName") && !item.isNull("packageName")) {
+                    text("packageName", true)
+                }
                 optionalBoolean("isEnabled")
                 Regex(item.getString("pattern"))
             }

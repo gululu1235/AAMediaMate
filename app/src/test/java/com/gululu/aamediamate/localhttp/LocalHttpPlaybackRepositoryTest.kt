@@ -34,8 +34,8 @@ class LocalHttpPlaybackRepositoryTest {
 
     @Test fun `old track lyrics cannot overwrite a new track`() = runTest {
         val oldResponse = CompletableDeferred<List<LyricLine>>()
-        coEvery { LyricCache.getOrFetchLyrics(any(), "old", any(), any()) } coAnswers { oldResponse.await() }
-        coEvery { LyricCache.getOrFetchLyrics(any(), "new", any(), any()) } returns listOf(LyricLine(1f, "new lyric"))
+        coEvery { LyricCache.getOrFetchLyrics(any(), "old", any(), any(), any()) } coAnswers { oldResponse.await() }
+        coEvery { LyricCache.getOrFetchLyrics(any(), "new", any(), any(), any()) } returns listOf(LyricLine(1f, "new lyric"))
         val repository = LocalHttpPlaybackRepository(context, this, StandardTestDispatcher(testScheduler)) {}
         try {
             repository.accept(info("old"), true)
@@ -52,7 +52,7 @@ class LocalHttpPlaybackRepositoryTest {
     }
 
     @Test fun `pause retains lyrics and source removal clears all media`() = runTest {
-        coEvery { LyricCache.getOrFetchLyrics(any(), any(), any(), any()) } returns listOf(LyricLine(0f, "line"))
+        coEvery { LyricCache.getOrFetchLyrics(any(), any(), any(), any(), any()) } returns listOf(LyricLine(0f, "line"))
         val repository = LocalHttpPlaybackRepository(context, this, StandardTestDispatcher(testScheduler)) {}
         try {
             repository.accept(info("song"), true)
@@ -62,7 +62,7 @@ class LocalHttpPlaybackRepositoryTest {
             repository.accept(info("song", false), true)
             assertEquals(lyrics, repository.content.lyrics)
             assertFalse(JSONObject(repository.content.state).getBoolean("playing"))
-            coVerify(exactly = 1) { LyricCache.getOrFetchLyrics(any(), any(), any(), any()) }
+            coVerify(exactly = 1) { LyricCache.getOrFetchLyrics(any(), any(), any(), any(), any()) }
             repository.accept(null, false)
             assertEquals("[]", repository.content.lyrics)
             assertEquals("", repository.content.trackId)
@@ -80,7 +80,7 @@ class LocalHttpPlaybackRepositoryTest {
             advanceUntilIdle()
             assertEquals(track, repository.content.trackId)
             assertEquals(500, JSONObject(repository.content.state).getInt("effectiveOffsetMs"))
-            coVerify(exactly = 0) { LyricCache.getOrFetchLyrics(any(), any(), any(), any()) }
+            coVerify(exactly = 0) { LyricCache.getOrFetchLyrics(any(), any(), any(), any(), any()) }
         } finally { repository.close() }
     }
 

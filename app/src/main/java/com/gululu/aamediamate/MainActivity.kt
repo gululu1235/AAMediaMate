@@ -179,6 +179,8 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
     var showBridgedApps by rememberSaveable { mutableStateOf(false) }
     var showLyricsProviders by rememberSaveable { mutableStateOf(false) }
     var showLyricsCleanupRules by rememberSaveable { mutableStateOf(false) }
+    var cleanupRulesFilterPackage by rememberSaveable { mutableStateOf<String?>(null) }
+    var cleanupRulesFilterAppName by rememberSaveable { mutableStateOf<String?>(null) }
     var showDisplaySettings by rememberSaveable { mutableStateOf(false) }
     var showDonationScreen by rememberSaveable { mutableStateOf(false) }
     var showBackupRestore by rememberSaveable { mutableStateOf(false) }
@@ -253,13 +255,32 @@ fun MediaBridgeApp(billingManager: BillingManager? = null) {
                 manualSearchLyricsKey = key
             }
         )
-        showBridgedApps -> BridgedAppsScreen { showBridgedApps = false }
+        showLyricsCleanupRules -> LyricsCleanupRulesScreen(
+            filterPackageName = cleanupRulesFilterPackage,
+            filterAppName = cleanupRulesFilterAppName,
+            onBack = {
+                showLyricsCleanupRules = false
+                cleanupRulesFilterPackage = null
+                cleanupRulesFilterAppName = null
+            }
+        )
+        showBridgedApps -> BridgedAppsScreen(
+            onOpenLyricsCleanupRules = { packageName, appName ->
+                cleanupRulesFilterPackage = packageName
+                cleanupRulesFilterAppName = appName
+                showLyricsCleanupRules = true
+            },
+            onBack = { showBridgedApps = false }
+        )
         showLyricsProviders -> LyricsProvidersScreen { showLyricsProviders = false }
-        showLyricsCleanupRules -> LyricsCleanupRulesScreen { showLyricsCleanupRules = false }
         showLyricsSettings -> LyricsSettingsScreen(
             onBack = { showLyricsSettings = false },
             onNavigateToProviders = { showLyricsProviders = true },
-            onNavigateToCleanupRules = { showLyricsCleanupRules = true }
+            onNavigateToCleanupRules = {
+                cleanupRulesFilterPackage = null
+                cleanupRulesFilterAppName = null
+                showLyricsCleanupRules = true
+            }
         )
         showDisplaySettings -> com.gululu.aamediamate.ui.DisplaySettingsScreen { showDisplaySettings = false }
         showDonationScreen -> billingManager?.let { DonationScreen(billingManager = it, onBack = { showDonationScreen = false }) }

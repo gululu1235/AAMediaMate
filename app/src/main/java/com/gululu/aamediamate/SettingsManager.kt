@@ -2,6 +2,7 @@ package com.gululu.aamediamate
 
 import android.content.Context
 import androidx.core.content.edit
+import com.gululu.aamediamate.data.LyricsCleanupAction
 import com.gululu.aamediamate.data.LyricsCleanupField
 import com.gululu.aamediamate.data.LyricsCleanupRule
 import com.gululu.aamediamate.models.LanguageOption
@@ -10,14 +11,28 @@ import com.gululu.aamediamate.data.LyricsProviderConfig
 import com.gululu.aamediamate.data.LyricsProviderRegistry
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 import java.util.UUID
+
+enum class ChineseScript {
+    SIMPLIFIED,
+    TRADITIONAL
+}
+
+enum class LyricsChineseConversion {
+    NONE,
+    TO_SIMPLIFIED,
+    TO_TRADITIONAL
+}
 
 object SettingsManager {
     private const val PREFS_NAME = "media_bridge_settings"
     private const val KEY_LYRICS_ENABLED = "lyrics_enabled"
     private const val KEY_API_KEY = "api_key"
     private const val KEY_SIMPLIFY = "simplify_chinese"
+    private const val KEY_TRADITIONALIZE = "traditionalize_chinese"
     private const val KEY_IGNORE_NATIVE_AUTO_APPS = "ignore_native_auto_apps"
+    private val TRADITIONAL_CHINESE_REGIONS = setOf("TW", "HK", "MO")
     private const val KEY_LRC_API_URI = "lrc_api_uri"
     private const val KEY_LRC_API_AUTH_TOKEN = "lrc_api_auth_token"
     private const val KEY_LANGUAGE = "language_pref"
@@ -38,6 +53,7 @@ object SettingsManager {
         return JSONObject().apply {
             put(KEY_LYRICS_ENABLED, getLyricsEnabled(context))
             put(KEY_SIMPLIFY, getSimplifyEnabled(context))
+            put(KEY_TRADITIONALIZE, getTraditionalizeEnabled(context))
             put(KEY_IGNORE_NATIVE_AUTO_APPS, getIgnoreNativeAutoApps(context))
             put(KEY_LRC_API_URI, getLrcApiBaseUri(context))
             put(KEY_LANGUAGE, getLanguagePreference(context))
@@ -71,6 +87,7 @@ object SettingsManager {
             }
             settings.optBooleanOrNull(KEY_LYRICS_ENABLED)?.let { putBoolean(KEY_LYRICS_ENABLED, it) }
             settings.optBooleanOrNull(KEY_SIMPLIFY)?.let { putBoolean(KEY_SIMPLIFY, it) }
+            settings.optBooleanOrNull(KEY_TRADITIONALIZE)?.let { putBoolean(KEY_TRADITIONALIZE, it) }
             settings.optBooleanOrNull(KEY_IGNORE_NATIVE_AUTO_APPS)?.let { putBoolean(KEY_IGNORE_NATIVE_AUTO_APPS, it) }
             settings.optStringOrNull(KEY_LRC_API_URI)?.let { putString(KEY_LRC_API_URI, it) }
             settings.optStringOrNull(KEY_LANGUAGE)?.let { putString(KEY_LANGUAGE, it) }
@@ -119,7 +136,7 @@ object SettingsManager {
     }
 
     internal fun affectsPlayback(key: String?): Boolean =
-        key != KEY_LANGUAGE && key?.startsWith(com.gululu.aamediamate.localhttp.LocalHttpSettings.PREFIX) != true
+        key?.startsWith(com.gululu.aamediamate.localhttp.LocalHttpSettings.PREFIX) != true
 
     internal fun playbackSettingsSignature(context: Context): String {
         val settings = getPrefs(context).all.toSortedMap().filterKeys { it != KEY_BRIDGED_APPS && affectsPlayback(it) }
@@ -194,20 +211,62 @@ object SettingsManager {
         getPrefs(context).edit() { putString(KEY_LRC_API_AUTH_TOKEN, token) }
     }
 
-    fun getSimplifyEnabled(context: Context): Boolean {
-        val prefs = getPrefs(context)
-        if (prefs.contains(KEY_SIMPLIFY)) {
-            return prefs.getBoolean(KEY_SIMPLIFY, true)
-        }
-
-        val locale = context.resources.configuration.locales.get(0)
-        val isTraditionalChinese = locale.language == "zh" && locale.script == "Hant"
-
-        return !isTraditionalChinese
-    }
+    fun getSimplifyEnabled(context: Context): Boolean =
+        getPrefs(context).getBoolean(KEY_SIMPLIFY, true)
 
     fun setSimplifyEnabled(context: Context, enabled: Boolean) {
         getPrefs(context).edit() { putBoolean(KEY_SIMPLIFY, enabled) }
+    }
+
+    /** Returns whether Simplified-to-Traditional lyrics conversion is enabled for Traditional Chinese UI. */
+    fun getTraditionalizeEnabled(context: Context): Boolean =
+        getPrefs(context).getBoolean(KEY_TRADITIONALIZE, true)
+
+    /** Sets whether Simplified-to-Traditional lyrics conversion is enabled for Traditional Chinese UI. */
+    fun setTraditionalizeEnabled(context: Context, enabled: Boolean) {
+        getPrefs(context).edit() { putBoolean(KEY_TRADITIONALIZE, enabled) }
+    }
+
+    /** Resolves whether the app's effective language uses Simplified or Traditional Chinese. */
+    fun getEffectiveChineseScript(context: Context): ChineseScript? {
+        val languagePref = getLanguagePreference(context)
+        if (languagePref.isNotBlank() && languagePref != "_") {
+            val parts = languagePref.split("_")
+            return resolveChineseScript(
+                language = parts.getOrNull(0).orEmpty(),
+                country = parts.getOrNull(1).orEmpty(),
+                script = ""
+            )
+        }
+
+        val locales = context.resources?.configuration?.locales
+        val locale = locales?.takeUnless { it.isEmpty }?.get(0) ?: Locale.getDefault()
+        return resolveChineseScript(
+            language = locale.language.orEmpty(),
+            country = locale.country.orEmpty(),
+            script = locale.script.orEmpty()
+        )
+    }
+
+    /** Returns the active Chinese script conversion mode for parsed lyrics. */
+    fun getLyricsChineseConversion(context: Context): LyricsChineseConversion =
+        when (getEffectiveChineseScript(context)) {
+            ChineseScript.SIMPLIFIED ->
+                if (getSimplifyEnabled(context)) LyricsChineseConversion.TO_SIMPLIFIED else LyricsChineseConversion.NONE
+            ChineseScript.TRADITIONAL ->
+                if (getTraditionalizeEnabled(context)) LyricsChineseConversion.TO_TRADITIONAL else LyricsChineseConversion.NONE
+            null -> LyricsChineseConversion.NONE
+        }
+
+    internal fun resolveChineseScript(language: String, country: String, script: String): ChineseScript? {
+        if (!language.equals("zh", ignoreCase = true)) return null
+        if (script.equals("Hant", ignoreCase = true)) return ChineseScript.TRADITIONAL
+        if (script.equals("Hans", ignoreCase = true)) return ChineseScript.SIMPLIFIED
+        return if (country.uppercase(Locale.US) in TRADITIONAL_CHINESE_REGIONS) {
+            ChineseScript.TRADITIONAL
+        } else {
+            ChineseScript.SIMPLIFIED
+        }
     }
 
     fun getIgnoreNativeAutoApps(context: Context): Boolean =
@@ -507,6 +566,10 @@ object SettingsManager {
             val field = runCatching {
                 LyricsCleanupField.valueOf(jsonObject.optString("field", LyricsCleanupField.ARTIST.name))
             }.getOrDefault(LyricsCleanupField.ARTIST)
+            val action = runCatching {
+                LyricsCleanupAction.valueOf(jsonObject.optString("action", LyricsCleanupAction.REMOVE.name))
+            }.getOrDefault(LyricsCleanupAction.REMOVE)
+            val packageName = jsonObject.optString("packageName", "").trim().takeIf { it.isNotEmpty() }
 
             rules.add(
                 LyricsCleanupRule(
@@ -514,7 +577,9 @@ object SettingsManager {
                     name = jsonObject.optString("name", ""),
                     field = field,
                     pattern = jsonObject.optString("pattern", ""),
-                    isEnabled = jsonObject.optBoolean("isEnabled", true)
+                    isEnabled = jsonObject.optBoolean("isEnabled", true),
+                    action = action,
+                    packageName = packageName
                 )
             )
         }
@@ -523,17 +588,7 @@ object SettingsManager {
     }
 
     fun saveLyricsCleanupRules(context: Context, rules: List<LyricsCleanupRule>) {
-        val jsonArray = JSONArray()
-        rules.forEach { rule ->
-            val jsonObject = JSONObject().apply {
-                put("id", rule.id)
-                put("name", rule.name)
-                put("field", rule.field.name)
-                put("pattern", rule.pattern)
-                put("isEnabled", rule.isEnabled)
-            }
-            jsonArray.put(jsonObject)
-        }
+        val jsonArray = lyricsCleanupRulesToJson(rules)
 
         getPrefs(context).edit {
             putString(KEY_LYRICS_CLEANUP_RULES, jsonArray.toString())
@@ -548,6 +603,15 @@ object SettingsManager {
                 field = LyricsCleanupField.ARTIST,
                 pattern = """(?i)\s*[•·-]?\s*Lossless\s*$""",
                 isEnabled = true
+            ),
+            LyricsCleanupRule(
+                id = "default_siriusxm_title",
+                name = "SiriusXM",
+                field = LyricsCleanupField.TITLE,
+                pattern = """^\s*(?<artist>.+?)\s*[•·]\s*(?<title>.+?)(?:\s*\(\d{2,4}\))?\s*$""",
+                isEnabled = true,
+                action = LyricsCleanupAction.EXTRACT,
+                packageName = "com.sirius"
             )
         )
     }
@@ -565,8 +629,12 @@ object SettingsManager {
                     put("id", rule.id)
                     put("name", rule.name)
                     put("field", rule.field.name)
+                    put("action", rule.action.name)
                     put("pattern", rule.pattern)
                     put("isEnabled", rule.isEnabled)
+                    rule.packageName?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                        put("packageName", it)
+                    }
                 }
             )
         }

@@ -2,6 +2,7 @@ package com.gululu.aamediamate.lyrics
 
 import android.content.Context
 import com.github.houbb.opencc4j.util.ZhConverterUtil
+import com.gululu.aamediamate.LyricsChineseConversion
 import com.gululu.aamediamate.SettingsManager
 import com.gululu.aamediamate.diagnostics.DiagnosticLogger
 import com.gululu.aamediamate.diagnostics.DiagnosticModule
@@ -13,9 +14,20 @@ import kotlinx.coroutines.CancellationException
 data class LyricLine(val timeSec: Float, val text: String)
 
 object LyricsManager {
-    suspend fun getLyricsLrt(context: Context, title: String, artist: String, duration: String): String? = withContext(Dispatchers.IO) {
+    suspend fun getLyricsLrt(
+        context: Context,
+        title: String,
+        artist: String,
+        duration: String,
+        appPackageName: String? = null
+    ): String? = withContext(Dispatchers.IO) {
         val cleanupRules = SettingsManager.getLyricsCleanupRules(context)
-        val (cleanedTitle, cleanedArtist) = LyricsCleanupManager.applyRules(title, artist, cleanupRules)
+        val (cleanedTitle, cleanedArtist) = LyricsCleanupManager.applyRules(
+            title = title,
+            artist = artist,
+            rules = cleanupRules,
+            packageName = appPackageName
+        )
 
         // Get enabled providers in order of priority
         val enabledProviders = SettingsManager.getEnabledProvidersInOrder(context)
@@ -24,6 +36,7 @@ object LyricsManager {
             DiagnosticModule.LYRICS,
             "Lyric provider search started",
             mapOf(
+                "package" to appPackageName.orEmpty(),
                 "title" to title,
                 "artist" to artist,
                 "cleanedTitle" to cleanedTitle,
@@ -79,14 +92,18 @@ object LyricsManager {
     }
 
     fun parseLrc(context: Context, lrc: String): List<LyricLine> {
-        val simplify = SettingsManager.getSimplifyEnabled(context)
+        val conversion = SettingsManager.getLyricsChineseConversion(context)
         return lrc.lineSequence().flatMap { line ->
             val tags = LrcFormat.timestamp.findAll(line).toList()
             if (tags.isEmpty() || tags.first().range.first != 0) return@flatMap emptySequence()
             // Only consecutive leading timestamps belong to this line.
             val leading = tags.takeLeadingTimestamps()
             val text = line.substring(leading.last().range.last + 1).trim()
-            val converted = if (simplify) ZhConverterUtil.toSimple(text) else ZhConverterUtil.toTraditional(text)
+            val converted = when (conversion) {
+                LyricsChineseConversion.TO_SIMPLIFIED -> ZhConverterUtil.toSimple(text)
+                LyricsChineseConversion.TO_TRADITIONAL -> ZhConverterUtil.toTraditional(text)
+                LyricsChineseConversion.NONE -> text
+            }
             leading.asSequence().mapNotNull { tag ->
                 LrcFormat.timeMs(tag)?.let { LyricLine(it / 1000f, converted) }
             }

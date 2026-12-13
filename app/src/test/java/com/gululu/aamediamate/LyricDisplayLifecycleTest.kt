@@ -32,7 +32,7 @@ class LyricDisplayLifecycleTest {
     @Test fun `stopping cancels pending lookup without waiting`() = runTest {
         val entered = CompletableDeferred<Unit>()
         var cancelled = false
-        coEvery { LyricCache.getOrFetchLyrics(any(), any(), any(), any()) } coAnswers {
+        coEvery { LyricCache.getOrFetchLyrics(any(), any(), any(), any(), any()) } coAnswers {
             entered.complete(Unit)
             try { awaitCancellation() } finally { cancelled = true }
         }
@@ -48,10 +48,10 @@ class LyricDisplayLifecycleTest {
     }
 
     @Test fun `new song cancels previous sync before its fetch completes`() = runTest {
-        coEvery { LyricCache.getOrFetchLyrics(any(), "Old", any(), any()) } returns
+        coEvery { LyricCache.getOrFetchLyrics(any(), "Old", any(), any(), any()) } returns
             listOf(LyricLine(0f, "old line"), LyricLine(1f, "stale line"))
         val newLyrics = CompletableDeferred<List<LyricLine>>()
-        coEvery { LyricCache.getOrFetchLyrics(any(), "New", any(), any()) } coAnswers { newLyrics.await() }
+        coEvery { LyricCache.getOrFetchLyrics(any(), "New", any(), any(), any()) } coAnswers { newLyrics.await() }
         val manager = LyricDisplayManager(context, backgroundScope)
         manager.start(session, info("Old"))
         runCurrent()
@@ -68,13 +68,26 @@ class LyricDisplayLifecycleTest {
     }
 
     @Test fun `storage failure restores title instead of escaping coroutine`() = runTest {
-        coEvery { LyricCache.getOrFetchLyrics(any(), any(), any(), any()) } throws java.io.IOException("unavailable")
+        coEvery { LyricCache.getOrFetchLyrics(any(), any(), any(), any(), any()) } throws java.io.IOException("unavailable")
         val manager = LyricDisplayManager(context, backgroundScope)
         manager.start(session, info("Song"))
         runCurrent()
         val metadata = slot<MediaMetadataCompat>()
         verify { session.setMetadata(capture(metadata)) }
         assertEquals("Song", metadata.captured.getString(MediaMetadataCompat.METADATA_KEY_TITLE))
+        manager.close()
+    }
+
+    @Test fun `extract rule allows lyric lookup when raw artist is blank`() = runTest {
+        coEvery { LyricCache.getOrFetchLyrics(any(), "Sarah McLachlan • Angel (98)", "", any(), "com.sirius") } returns
+            listOf(LyricLine(0f, "extracted lyric"))
+        val manager = LyricDisplayManager(context, backgroundScope)
+        val siriusInfo = MediaInfo("com.sirius", "SiriusXM", "Sarah McLachlan • Angel (98)", "", "", 60_000, 0, true, null, null)
+        manager.start(session, siriusInfo)
+        runCurrent()
+        val metadata = slot<MediaMetadataCompat>()
+        verify { session.setMetadata(capture(metadata)) }
+        assertEquals("extracted lyric", metadata.captured.getString(MediaMetadataCompat.METADATA_KEY_TITLE))
         manager.close()
     }
 }

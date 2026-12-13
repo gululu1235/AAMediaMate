@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
@@ -38,12 +38,18 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.gululu.aamediamate.R
 import com.gululu.aamediamate.SettingsManager
+import com.gululu.aamediamate.data.LyricsCleanupAction
 import com.gululu.aamediamate.data.LyricsCleanupField
 import com.gululu.aamediamate.data.LyricsCleanupRule
+import com.gululu.aamediamate.lyrics.LyricsCleanupManager
+import com.gululu.aamediamate.models.BridgedApp
 import java.util.UUID
+import java.util.regex.Pattern
 
 @Composable
 fun LyricsCleanupRulesScreen(
+    filterPackageName: String? = null,
+    filterAppName: String? = null,
     onBack: () -> Unit,
 ) {
     BackHandler {
@@ -54,8 +60,29 @@ fun LyricsCleanupRulesScreen(
     var rules by remember {
         mutableStateOf(SettingsManager.getLyricsCleanupRules(context).toMutableList())
     }
+    val bridgedApps = remember(context) {
+        SettingsManager.getBridgedApps(context).sortedBy { it.appName.lowercase() }
+    }
+    val appNamesByPackage = remember(bridgedApps, filterPackageName, filterAppName) {
+        buildMap {
+            bridgedApps.forEach { put(it.packageName, it.appName) }
+            if (!filterPackageName.isNullOrBlank() && !filterAppName.isNullOrBlank()) {
+                put(filterPackageName, filterAppName)
+            }
+        }
+    }
     var editorRule by remember { mutableStateOf<LyricsCleanupRule?>(null) }
     var editingIndex by remember { mutableStateOf<Int?>(null) }
+
+    val visibleEntries = remember(rules, filterPackageName) {
+        rules.mapIndexedNotNull { index, rule ->
+            if (filterPackageName == null || rule.packageName == filterPackageName) {
+                index to rule
+            } else {
+                null
+            }
+        }
+    }
 
     fun persist(updatedRules: List<LyricsCleanupRule>) {
         rules = updatedRules.toMutableList()
@@ -86,7 +113,15 @@ fun LyricsCleanupRulesScreen(
         ) {
             item {
                 Text(
-                    text = stringResource(R.string.lyrics_cleanup_rules_subtitle),
+                    text = if (filterPackageName != null) {
+                        stringResource(
+                            R.string.lyrics_cleanup_rules_app_hint,
+                            filterAppName ?: filterPackageName,
+                            filterPackageName
+                        )
+                    } else {
+                        stringResource(R.string.lyrics_cleanup_rules_subtitle)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -96,9 +131,11 @@ fun LyricsCleanupRulesScreen(
                         editorRule = LyricsCleanupRule(
                             id = UUID.randomUUID().toString(),
                             name = "",
-                            field = LyricsCleanupField.ARTIST,
+                            field = if (filterPackageName != null) LyricsCleanupField.TITLE else LyricsCleanupField.ARTIST,
                             pattern = "",
-                            isEnabled = true
+                            isEnabled = true,
+                            action = LyricsCleanupAction.REMOVE,
+                            packageName = filterPackageName
                         )
                         editingIndex = null
                     },
@@ -116,47 +153,55 @@ fun LyricsCleanupRulesScreen(
             }
 
             itemsIndexed(
-                items = rules,
-                key = { _, rule -> rule.id }
-            ) { index, rule ->
+                items = visibleEntries,
+                key = { _, entry -> entry.second.id }
+            ) { visibleIndex, (actualIndex, rule) ->
+                val scopeLabel = rule.packageName?.let { pkg ->
+                    val name = appNamesByPackage[pkg]
+                    if (name != null && name != pkg) "$name ($pkg)" else pkg
+                } ?: stringResource(R.string.lyrics_cleanup_app_all)
+
                 CleanupRuleCard(
                     rule = rule,
-                    canMoveUp = index > 0,
-                    canMoveDown = index < rules.lastIndex,
+                    scopeLabel = scopeLabel,
+                    canMoveUp = visibleIndex > 0,
+                    canMoveDown = visibleIndex < visibleEntries.lastIndex,
                     onToggleEnabled = { enabled ->
                         val updated = rules.toMutableList()
-                        updated[index] = updated[index].copy(isEnabled = enabled)
+                        updated[actualIndex] = updated[actualIndex].copy(isEnabled = enabled)
                         persist(updated)
                     },
                     onEdit = {
                         editorRule = rule.copy()
-                        editingIndex = index
+                        editingIndex = actualIndex
                     },
                     onDelete = {
                         val updated = rules.toMutableList()
-                        updated.removeAt(index)
+                        updated.removeAt(actualIndex)
                         persist(updated)
                     },
                     onMoveUp = {
-                        if (index > 0) {
+                        if (visibleIndex > 0) {
+                            val previousActualIndex = visibleEntries[visibleIndex - 1].first
                             val updated = rules.toMutableList()
-                            updated[index] = updated[index - 1]
-                            updated[index - 1] = rule
+                            updated[actualIndex] = updated[previousActualIndex]
+                            updated[previousActualIndex] = rule
                             persist(updated)
                         }
                     },
                     onMoveDown = {
-                        if (index < rules.lastIndex) {
+                        if (visibleIndex < visibleEntries.lastIndex) {
+                            val nextActualIndex = visibleEntries[visibleIndex + 1].first
                             val updated = rules.toMutableList()
-                            updated[index] = updated[index + 1]
-                            updated[index + 1] = rule
+                            updated[actualIndex] = updated[nextActualIndex]
+                            updated[nextActualIndex] = rule
                             persist(updated)
                         }
                     }
                 )
             }
 
-            if (rules.isEmpty()) {
+            if (visibleEntries.isEmpty()) {
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -178,6 +223,9 @@ fun LyricsCleanupRulesScreen(
     if (editorRule != null) {
         LyricsCleanupRuleEditorDialog(
             rule = editorRule!!,
+            bridgedApps = bridgedApps,
+            appNamesByPackage = appNamesByPackage,
+            lockedPackageName = filterPackageName,
             onDismiss = {
                 editorRule = null
                 editingIndex = null
@@ -202,6 +250,7 @@ fun LyricsCleanupRulesScreen(
 @Composable
 private fun CleanupRuleCard(
     rule: LyricsCleanupRule,
+    scopeLabel: String,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onToggleEnabled: (Boolean) -> Unit,
@@ -210,6 +259,19 @@ private fun CleanupRuleCard(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
 ) {
+    val actionLabel = stringResource(
+        id = when (rule.action) {
+            LyricsCleanupAction.REMOVE -> R.string.lyrics_cleanup_action_remove
+            LyricsCleanupAction.EXTRACT -> R.string.lyrics_cleanup_action_extract
+        }
+    )
+    val fieldLabel = stringResource(
+        id = when (rule.field) {
+            LyricsCleanupField.ARTIST -> R.string.lyrics_cleanup_field_artist
+            LyricsCleanupField.TITLE -> R.string.lyrics_cleanup_field_title
+        }
+    )
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -229,12 +291,7 @@ private fun CleanupRuleCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = rule.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = stringResource(
-                            id = when (rule.field) {
-                                LyricsCleanupField.ARTIST -> R.string.lyrics_cleanup_field_artist
-                                LyricsCleanupField.TITLE -> R.string.lyrics_cleanup_field_title
-                            }
-                        ),
+                        text = "$scopeLabel · $actionLabel · $fieldLabel",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -301,6 +358,9 @@ private fun CleanupRuleCard(
 @Composable
 private fun LyricsCleanupRuleEditorDialog(
     rule: LyricsCleanupRule,
+    bridgedApps: List<BridgedApp>,
+    appNamesByPackage: Map<String, String>,
+    lockedPackageName: String?,
     onDismiss: () -> Unit,
     onSave: (LyricsCleanupRule) -> Unit,
 ) {
@@ -309,14 +369,57 @@ private fun LyricsCleanupRuleEditorDialog(
     var name by remember(rule.id) { mutableStateOf(rule.name) }
     var pattern by remember(rule.id) { mutableStateOf(rule.pattern) }
     var field by remember(rule.id) { mutableStateOf(rule.field) }
+    var action by remember(rule.id) { mutableStateOf(rule.action) }
+    var packageName by remember(rule.id) { mutableStateOf(lockedPackageName ?: rule.packageName) }
     var enabled by remember(rule.id) { mutableStateOf(rule.isEnabled) }
+    var appMenuExpanded by remember { mutableStateOf(false) }
+    var actionMenuExpanded by remember { mutableStateOf(false) }
     var fieldMenuExpanded by remember { mutableStateOf(false) }
 
-    val regexError = remember(pattern) {
-        runCatching { Regex(pattern) }.exceptionOrNull()?.message
+    val allAppsLabel = stringResource(R.string.lyrics_cleanup_app_all)
+    val appOptions = remember(bridgedApps, packageName, appNamesByPackage, allAppsLabel) {
+        buildList<Pair<String?, String>> {
+            add(null to allAppsLabel)
+            val seen = mutableSetOf<String>()
+            bridgedApps.forEach { app ->
+                if (seen.add(app.packageName)) {
+                    val label = if (app.appName != app.packageName) {
+                        "${app.appName} (${app.packageName})"
+                    } else {
+                        app.packageName
+                    }
+                    add(app.packageName to label)
+                }
+            }
+            val currentPkg = packageName?.trim().orEmpty()
+            if (currentPkg.isNotEmpty() && seen.add(currentPkg)) {
+                val label = appNamesByPackage[currentPkg]?.takeIf { it != currentPkg }
+                    ?.let { "$it ($currentPkg)" } ?: currentPkg
+                add(currentPkg to label)
+            }
+        }
+    }
+
+    val extractGroupErrorText = stringResource(R.string.lyrics_cleanup_rule_extract_group_error)
+    val regexError = remember(pattern, action, extractGroupErrorText) {
+        val syntaxError = runCatching { Pattern.compile(pattern) }.exceptionOrNull()?.message
+        when {
+            syntaxError != null -> syntaxError
+            action == LyricsCleanupAction.EXTRACT &&
+                pattern.isNotBlank() &&
+                !LyricsCleanupManager.hasExtractNamedGroup(pattern) -> extractGroupErrorText
+            else -> null
+        }
     }
     val canSave = name.isNotBlank() && pattern.isNotBlank() && regexError == null
-    val aiPrompt = stringResource(R.string.lyrics_cleanup_ai_prompt_text)
+    val aiPrompt = stringResource(
+        id = when (action) {
+            LyricsCleanupAction.REMOVE -> R.string.lyrics_cleanup_ai_prompt_text
+            LyricsCleanupAction.EXTRACT -> R.string.lyrics_cleanup_extract_ai_prompt_text
+        }
+    )
+
+    val selectedAppLabel = appOptions.firstOrNull { it.first == packageName }?.second ?: allAppsLabel
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -334,6 +437,91 @@ private fun LyricsCleanupRuleEditorDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                if (lockedPackageName != null) {
+                    OutlinedTextField(
+                        value = selectedAppLabel,
+                        onValueChange = {},
+                        readOnly = true,
+                        enabled = false,
+                        label = { Text(stringResource(R.string.lyrics_cleanup_rule_app)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    ExposedDropdownMenuBox(
+                        expanded = appMenuExpanded,
+                        onExpandedChange = { appMenuExpanded = !appMenuExpanded }
+                    ) {
+                        OutlinedTextField(
+                            value = selectedAppLabel,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text(stringResource(R.string.lyrics_cleanup_rule_app)) },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = appMenuExpanded)
+                            },
+                            modifier = Modifier
+                                .menuAnchor()
+                                .fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = appMenuExpanded,
+                            onDismissRequest = { appMenuExpanded = false }
+                        ) {
+                            appOptions.forEach { (pkg, label) ->
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    onClick = {
+                                        packageName = pkg
+                                        appMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                ExposedDropdownMenuBox(
+                    expanded = actionMenuExpanded,
+                    onExpandedChange = { actionMenuExpanded = !actionMenuExpanded }
+                ) {
+                    OutlinedTextField(
+                        value = stringResource(
+                            id = when (action) {
+                                LyricsCleanupAction.REMOVE -> R.string.lyrics_cleanup_action_remove
+                                LyricsCleanupAction.EXTRACT -> R.string.lyrics_cleanup_action_extract
+                            }
+                        ),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.lyrics_cleanup_rule_action)) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = actionMenuExpanded)
+                        },
+                        modifier = Modifier
+                            .menuAnchor()
+                            .fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = actionMenuExpanded,
+                        onDismissRequest = { actionMenuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.lyrics_cleanup_action_remove)) },
+                            onClick = {
+                                action = LyricsCleanupAction.REMOVE
+                                actionMenuExpanded = false
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.lyrics_cleanup_action_extract)) },
+                            onClick = {
+                                action = LyricsCleanupAction.EXTRACT
+                                actionMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+
                 ExposedDropdownMenuBox(
                     expanded = fieldMenuExpanded,
                     onExpandedChange = { fieldMenuExpanded = !fieldMenuExpanded }
@@ -347,7 +535,17 @@ private fun LyricsCleanupRuleEditorDialog(
                         ),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text(stringResource(R.string.lyrics_cleanup_rule_field)) },
+                        label = {
+                            Text(
+                                stringResource(
+                                    id = if (action == LyricsCleanupAction.EXTRACT) {
+                                        R.string.lyrics_cleanup_rule_source_field
+                                    } else {
+                                        R.string.lyrics_cleanup_rule_field
+                                    }
+                                )
+                            )
+                        },
                         trailingIcon = {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = fieldMenuExpanded)
                         },
@@ -381,7 +579,15 @@ private fun LyricsCleanupRuleEditorDialog(
                     onValueChange = { pattern = it },
                     label = { Text(stringResource(R.string.lyrics_cleanup_rule_pattern)) },
                     supportingText = {
-                        Text(stringResource(R.string.lyrics_cleanup_rule_pattern_hint))
+                        Text(
+                            stringResource(
+                                id = if (action == LyricsCleanupAction.EXTRACT) {
+                                    R.string.lyrics_cleanup_rule_extract_pattern_hint
+                                } else {
+                                    R.string.lyrics_cleanup_rule_pattern_hint
+                                }
+                            )
+                        )
                     },
                     isError = regexError != null,
                     singleLine = true,
@@ -436,8 +642,10 @@ private fun LyricsCleanupRuleEditorDialog(
                         rule.copy(
                             name = name.trim(),
                             field = field,
+                            action = action,
                             pattern = pattern.trim(),
-                            isEnabled = enabled
+                            isEnabled = enabled,
+                            packageName = packageName?.trim()?.takeIf { it.isNotEmpty() }
                         )
                     )
                 },

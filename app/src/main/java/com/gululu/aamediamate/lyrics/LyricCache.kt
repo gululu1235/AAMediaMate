@@ -27,12 +27,24 @@ object LyricCache {
     }
 
     /** Loads lyrics without holding the storage lock during network IO. */
-    suspend fun getOrFetchLyrics(context: Context, title: String, artist: String, duration: String): List<LyricLine> =
+    suspend fun getOrFetchLyrics(
+        context: Context,
+        title: String,
+        artist: String,
+        duration: String,
+        appPackageName: String? = null
+    ): List<LyricLine> =
         fetchLocks[(LyricsStorage.keyFor(title, artist).hashCode() and Int.MAX_VALUE) % fetchLocks.size].withLock {
-            loadLyrics(context, title, artist, duration)
+            loadLyrics(context, title, artist, duration, appPackageName)
         }
 
-    private suspend fun loadLyrics(context: Context, title: String, artist: String, duration: String): List<LyricLine> =
+    private suspend fun loadLyrics(
+        context: Context,
+        title: String,
+        artist: String,
+        duration: String,
+        appPackageName: String?
+    ): List<LyricLine> =
         withContext(Dispatchers.IO) {
             val key = LyricsStorage.keyFor(title, artist)
             var revision = 0L
@@ -50,7 +62,7 @@ object LyricCache {
             }
             if (cached != null) return@withContext LyricsManager.parseLrc(context, cached)
 
-            val fetched = LyricsManager.getLyricsLrt(context, title, artist, duration)
+            val fetched = LyricsManager.getLyricsLrt(context, title, artist, duration, appPackageName)
             currentCoroutineContext().ensureActive()
             val content = LyricsStorage.mutex.withLock {
                 currentCoroutineContext().ensureActive()

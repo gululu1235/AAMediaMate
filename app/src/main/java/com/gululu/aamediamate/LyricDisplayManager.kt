@@ -9,6 +9,7 @@ import com.gululu.aamediamate.diagnostics.DiagnosticLogger
 import com.gululu.aamediamate.diagnostics.DiagnosticModule
 import com.gululu.aamediamate.lyrics.LyricCache
 import com.gululu.aamediamate.lyrics.LyricSyncEngine
+import com.gululu.aamediamate.lyrics.LyricsCleanupManager
 import com.gululu.aamediamate.lyrics.LyricsRepository
 import kotlinx.coroutines.*
 import com.gululu.aamediamate.models.MediaInfo
@@ -28,8 +29,17 @@ class LyricDisplayManager(
         stop()
         if (!SettingsManager.getLyricsEnabled(context) ||
             !SettingsManager.isAppLyricsEnabled(context, info.appPackageName) ||
-            !info.isPlaying || info.playbackSpeed <= 0f || info.title.isBlank() || info.artist.isBlank()
+            !info.isPlaying || info.playbackSpeed <= 0f || info.title.isBlank()
         ) return
+        if (info.artist.isBlank()) {
+            val (_, cleanedArtist) = LyricsCleanupManager.applyRules(
+                title = info.title,
+                artist = info.artist,
+                rules = SettingsManager.getLyricsCleanupRules(context),
+                packageName = info.appPackageName
+            )
+            if (cleanedArtist.isBlank()) return
+        }
         val requestGeneration = generation
         val key = LyricsRepository.keyFor(info.title, info.artist)
         lyricsUpdateJob = lyricsScope.launch {
@@ -41,7 +51,13 @@ class LyricDisplayManager(
         }
         currentLyricsJob = lyricsScope.launch {
             try {
-                val lyrics = LyricCache.getOrFetchLyrics(context, info.title, info.artist, info.duration.toString())
+                val lyrics = LyricCache.getOrFetchLyrics(
+                    context,
+                    info.title,
+                    info.artist,
+                    info.duration.toString(),
+                    info.appPackageName
+                )
                 ensureActive()
                 if (requestGeneration != generation) return@launch
                 if (lyrics.isEmpty()) {
