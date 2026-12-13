@@ -99,15 +99,24 @@ object LyricsManager {
             // Only consecutive leading timestamps belong to this line.
             val leading = tags.takeLeadingTimestamps()
             val text = line.substring(leading.last().range.last + 1).trim()
-            val converted = when (conversion) {
-                LyricsChineseConversion.TO_SIMPLIFIED -> ZhConverterUtil.toSimple(text)
-                LyricsChineseConversion.TO_TRADITIONAL -> ZhConverterUtil.toTraditional(text)
-                LyricsChineseConversion.NONE -> text
-            }
+            val converted = convertChineseScript(text, conversion)
             leading.asSequence().mapNotNull { tag ->
                 LrcFormat.timeMs(tag)?.let { LyricLine(it / 1000f, converted) }
             }
         }.sortedBy { it.timeSec }.toList()
+    }
+
+    private fun convertChineseScript(text: String, conversion: LyricsChineseConversion): String {
+        if (text.isEmpty() || conversion == LyricsChineseConversion.NONE) return text
+        return try {
+            when (conversion) {
+                LyricsChineseConversion.TO_SIMPLIFIED -> ZhConverterUtil.toSimple(text)
+                LyricsChineseConversion.TO_TRADITIONAL -> ZhConverterUtil.toTraditional(text)
+                LyricsChineseConversion.NONE -> text
+            }
+        } catch (_: Throwable) {
+            text
+        }
     }
 
     private fun List<MatchResult>.takeLeadingTimestamps(): List<MatchResult> {

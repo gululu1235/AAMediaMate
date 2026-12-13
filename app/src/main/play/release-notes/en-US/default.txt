@@ -1,0 +1,4 @@
+- Added Local HTTP service to view album art and synced lyrics in any browser on the same network, with pairing codes and remembered devices.
+- Added a Simplified to Traditional lyrics toggle for Traditional Chinese UI and fixed Traditional locale detection.
+- Added per-app lyrics cleanup rules and cross-field Artist/Title extraction.
+- Fixed a crash in Diagnostic Logs when multiple events occurred in the same millisecond, and enabled R8 code optimization.

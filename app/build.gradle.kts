@@ -1,9 +1,11 @@
+import com.github.triplet.gradle.androidpublisher.ReleaseStatus
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.play.publisher)
 }
 
 android {
@@ -72,6 +74,25 @@ android {
             isIncludeAndroidResources = true
         }
     }
+}
+
+val playProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) load(file.inputStream())
+}
+val playCredentialsPath = playProps.getProperty("PLAY_SERVICE_ACCOUNT_JSON")
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+val playCredentialsFile = playCredentialsPath?.let { file(it) }?.takeIf { it.exists() }
+
+play {
+    enabled.set(playCredentialsFile != null)
+    if (playCredentialsFile != null) {
+        serviceAccountCredentials.set(playCredentialsFile)
+    }
+    defaultToAppBundles.set(true)
+    track.set("production")
+    releaseStatus.set(ReleaseStatus.DRAFT)
 }
 
 dependencies {

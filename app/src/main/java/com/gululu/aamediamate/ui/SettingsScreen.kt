@@ -101,15 +101,21 @@ fun SettingsScreen(
                                 expanded = false
                                 SettingsManager.setLanguagePreference(context, option)
 
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    val localeManager = context.getSystemService(LocaleManager::class.java)
-                                    localeManager.applicationLocales = if (option.language.isEmpty()) {
-                                        LocaleList.getEmptyLocaleList()
-                                    } else {
-                                        LocaleList.forLanguageTags("${option.language}-${option.country}")
-                                    }
-                                    // System handles activity restart automatically
+                                val appliedViaLocaleManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    runCatching {
+                                        val localeManager = context.getSystemService(LocaleManager::class.java)
+                                            ?: return@runCatching false
+                                        localeManager.applicationLocales = if (option.language.isEmpty()) {
+                                            LocaleList.getEmptyLocaleList()
+                                        } else {
+                                            LocaleList.forLanguageTags("${option.language}-${option.country}")
+                                        }
+                                        true
+                                    }.getOrDefault(false)
                                 } else {
+                                    false
+                                }
+                                if (!appliedViaLocaleManager) {
                                     val intent = Intent(context, MainActivity::class.java)
                                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                                     context.startActivity(intent)

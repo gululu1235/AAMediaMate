@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -215,10 +215,10 @@ fun DiagnosticLogsScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(
+                itemsIndexed(
                     items = filteredEvents.asReversed(),
-                    key = { "${it.timestampMs}-${it.level}-${it.module}-${it.message}" }
-                ) { event ->
+                    key = { index, event -> "$index-${event.timestampMs}-${event.level}-${event.module}-${event.message}" }
+                ) { _, event ->
                     DiagnosticEventRow(event)
                 }
             }
