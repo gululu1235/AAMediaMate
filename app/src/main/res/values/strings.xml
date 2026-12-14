@@ -84,6 +84,13 @@
     <string name="show_album_name_subtitle">Show album name in artist line</string>
     <string name="show_next_lyric_line_title">Show Next Lyric Line</string>
     <string name="show_next_lyric_line_subtitle">Display the upcoming lyric in the artist line</string>
+    <string name="lyrics_artwork_mode_title">Spotify-style Lyrics</string>
+    <string name="lyrics_artwork_mode_subtitle">Show a lyric shower in the artwork instead of the title line</string>
+    <string name="lyrics_artwork_tuning_title">Head unit tuning</string>
+    <string name="lyrics_artwork_text_scale_title">Text size</string>
+    <string name="lyrics_artwork_safe_width_title">Line width limit</string>
+    <string name="lyrics_artwork_lines_before_title">Previous lines</string>
+    <string name="lyrics_artwork_lines_after_title">Next lines</string>
     <string name="show_source_app_title">Show Source App</string>
     <string name="show_source_app_subtitle">Show “From [app]” on the car display</string>
 
