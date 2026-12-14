@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
+import com.gululu.aamediamate.lyrics.LyricLine
 import com.gululu.aamediamate.models.MediaInfo
 import io.mockk.every
 import io.mockk.mockk
@@ -42,10 +43,19 @@ class LyricDisplayManagerTest {
             MediaSessionCompat::class.java,
             MediaInfo::class.java,
             String::class.java,
-            String::class.java
+            Int::class.javaPrimitiveType,
+            List::class.java,
+            Long::class.javaPrimitiveType,
+            Float::class.javaPrimitiveType,
+            Float::class.javaPrimitiveType
         )
         method.isAccessible = true
-        method.invoke(manager, mediaSession, info, lyricLine, nextLyricLine)
+        val lines = buildList {
+            if (lyricLine.isNotBlank()) add(LyricLine(0f, lyricLine))
+            if (!nextLyricLine.isNullOrBlank()) add(LyricLine(4f, nextLyricLine))
+        }
+        val idx = if (lyricLine.isNotBlank()) 0 else -1
+        method.invoke(manager, mediaSession, info, lyricLine, idx, lines, 0L, 1f, 0f)
     }
 
     @Test

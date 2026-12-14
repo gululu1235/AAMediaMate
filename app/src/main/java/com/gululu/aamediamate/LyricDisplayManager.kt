@@ -2,6 +2,7 @@ package com.gululu.aamediamate
 
 import android.content.Context
 import android.os.PowerManager
+import android.os.SystemClock
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import androidx.annotation.MainThread
@@ -11,6 +12,7 @@ import com.gululu.aamediamate.lyrics.LyricCache
 import com.gululu.aamediamate.lyrics.LyricSyncEngine
 import com.gululu.aamediamate.lyrics.LyricsCleanupManager
 import com.gululu.aamediamate.lyrics.LyricsRepository
+import com.gululu.aamediamate.lyrics.LyricLine
 import kotlinx.coroutines.*
 import com.gululu.aamediamate.models.MediaInfo
 
@@ -61,7 +63,7 @@ class LyricDisplayManager(
                 ensureActive()
                 if (requestGeneration != generation) return@launch
                 if (lyrics.isEmpty()) {
-                    updateLyricLine(mediaSession, info, "", null)
+                    updateLyricLine(mediaSession, info, "", -1, emptyList(), 0L, 1f)
                     return@launch
                 }
                 val position = MediaInformationRetriever.getEstimatedPositionMs(info)
@@ -73,14 +75,20 @@ class LyricDisplayManager(
                 }
                 LyricSyncEngine.sync(
                     lyrics, position, SettingsManager.getLyricsTimingOffset(context).toLong(), info.playbackSpeed
-                ) { line, nextLine ->
-                    if (requestGeneration == generation) updateLyricLine(mediaSession, info, line, nextLine)
+                ) { index, allLines ->
+                    val line = allLines.getOrNull(index)?.text.orEmpty()
+                    if (requestGeneration == generation) {
+                        updateLyricLine(
+                            mediaSession, info, line, index, allLines,
+                            SystemClock.elapsedRealtime(), info.playbackSpeed
+                        )
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 DiagnosticLogger.error(context, DiagnosticModule.LYRICS, "Lyric display failed", throwable = e)
-                if (requestGeneration == generation) updateLyricLine(mediaSession, info, "", null)
+                if (requestGeneration == generation) updateLyricLine(mediaSession, info, "", -1, emptyList(), 0L, 1f)
             } finally {
                 if (requestGeneration == generation) releaseWakeLock()
             }
@@ -109,7 +117,16 @@ class LyricDisplayManager(
         wakeLock = null
     }
 
-    private fun updateLyricLine(mediaSession: MediaSessionCompat, originalInfo: MediaInfo, lyricLine: String, nextLyricLine: String?) {
+    private fun updateLyricLine(
+        mediaSession: MediaSessionCompat,
+        originalInfo: MediaInfo,
+        lyricLine: String,
+        currentIndex: Int,
+        lyrics: List<LyricLine>,
+        lineStartedAtMs: Long,
+        playbackSpeed: Float,
+        transitionOffsetFraction: Float = 0f
+    ) {
         val metadataBuilder = MediaMetadataCompat.Builder()
             .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, originalInfo.duration)
 
@@ -119,42 +136,72 @@ class LyricDisplayManager(
 
         val showAlbumName = SettingsManager.getShowAlbumName(context)
         val showNextLyricLine = SettingsManager.getShowNextLyricLine(context)
+        val artworkMode = SettingsManager.getLyricsArtworkMode(context)
 
-        if (lyricLine.isNotBlank()) {
-            // When a lyric is displayed, use the lyric as the title
-            metadataBuilder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, lyricLine)
-
-            val artistText = if (showNextLyricLine) {
-                nextLyricLine?.takeIf { it.isNotBlank() } ?: buildSongInfoText(originalInfo, showAlbumName)
-            } else {
-                buildSongInfoText(originalInfo, showAlbumName)
+        when {
+            artworkMode && lyrics.isNotEmpty() -> {
+                // Apple Music style: song info stays in the text fields; lyrics (and instrumental
+                // 3-dot breaks) render into the artwork bitmap.
+                metadataBuilder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, originalInfo.title)
+                val artistText = listOfNotNull(
+                    originalInfo.artist.takeIf { it.isNotBlank() },
+                    if (showAlbumName) originalInfo.album.takeIf { it.isNotBlank() } else null
+                ).joinToString(" - ")
+                if (artistText.isNotBlank()) {
+                    metadataBuilder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artistText)
+                }
+                val art = LyricsArtworkRenderer.render(
+                    lyrics = lyrics,
+                    currentIndex = currentIndex,
+                    albumArt = originalInfo.albumArt,
+                    lineStartedAtMs = lineStartedAtMs,
+                    playbackSpeed = playbackSpeed,
+                    textScale = SettingsManager.getLyricsArtworkTextScale(context),
+                    safeWidthRatio = SettingsManager.getLyricsArtworkSafeWidth(context),
+                    linesBefore = SettingsManager.getLyricsArtworkLinesBefore(context),
+                    linesAfter = SettingsManager.getLyricsArtworkLinesAfter(context),
+                    transitionOffsetFraction = transitionOffsetFraction
+                )
+                metadataBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, art)
+                metadataBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, art)
             }
 
-            if (artistText.isNotBlank()) {
-                metadataBuilder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artistText)
+            lyricLine.isNotBlank() -> {
+                // Legacy: the current lyric replaces the title, next line can replace the artist.
+                metadataBuilder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, lyricLine)
+                val artistText = if (showNextLyricLine) {
+                    lyrics.getOrNull(currentIndex + 1)?.text?.takeIf { it.isNotBlank() }
+                        ?: buildSongInfoText(originalInfo, showAlbumName)
+                } else {
+                    buildSongInfoText(originalInfo, showAlbumName)
+                }
+                if (artistText.isNotBlank()) {
+                    metadataBuilder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artistText)
+                }
+                originalInfo.albumArt?.let {
+                    metadataBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, it)
+                    metadataBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, it)
+                }
             }
 
-        } else {
-            // When no lyric is displayed, restore the original media info formatted correctly
-            metadataBuilder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, originalInfo.title)
-
-            val artist = originalInfo.artist.takeIf { it.isNotBlank() }
-            val album = originalInfo.album.takeIf { it.isNotBlank() }
-            
-            val artistText = if (showAlbumName) {
-                listOfNotNull(artist, album).joinToString(" - ")
-            } else {
-                artist ?: ""
+            else -> {
+                // No lyric: restore the original media info.
+                metadataBuilder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, originalInfo.title)
+                val artist = originalInfo.artist.takeIf { it.isNotBlank() }
+                val album = originalInfo.album.takeIf { it.isNotBlank() }
+                val artistText = if (showAlbumName) {
+                    listOfNotNull(artist, album).joinToString(" - ")
+                } else {
+                    artist ?: ""
+                }
+                if (artistText.isNotBlank()) {
+                    metadataBuilder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artistText)
+                }
+                originalInfo.albumArt?.let {
+                    metadataBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, it)
+                    metadataBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, it)
+                }
             }
-
-            if (artistText.isNotBlank()) {
-                metadataBuilder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artistText)
-            }
-        }
-
-        originalInfo.albumArt?.let {
-            metadataBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, it)
-            metadataBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, it)
         }
 
         mediaSession.setMetadata(metadataBuilder.build())

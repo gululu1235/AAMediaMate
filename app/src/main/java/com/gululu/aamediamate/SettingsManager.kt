@@ -42,6 +42,11 @@ object SettingsManager {
     private const val KEY_COMBINE_APP_ICON_AND_ALBUM_ART = "combine_app_icon_and_album_art"
     private const val KEY_SHOW_ALBUM_NAME = "show_album_name"
     private const val KEY_SHOW_NEXT_LYRIC_LINE = "show_next_lyric_line"
+    private const val KEY_LYRICS_ARTWORK_MODE = "lyrics_artwork_mode"
+    private const val KEY_LYRICS_ARTWORK_TEXT_SCALE = "lyrics_artwork_text_scale"
+    private const val KEY_LYRICS_ARTWORK_SAFE_WIDTH = "lyrics_artwork_safe_width"
+    private const val KEY_LYRICS_ARTWORK_LINES_BEFORE = "lyrics_artwork_lines_before"
+    private const val KEY_LYRICS_ARTWORK_LINES_AFTER = "lyrics_artwork_lines_after"
     private const val KEY_SHOW_SOURCE_APP = "show_source_app"
     private const val KEY_LYRICS_TIMING_OFFSET = "lyrics_timing_offset"
 
@@ -63,6 +68,11 @@ object SettingsManager {
             put(KEY_COMBINE_APP_ICON_AND_ALBUM_ART, getCombineAppIconAndAlbumArt(context))
             put(KEY_SHOW_ALBUM_NAME, getShowAlbumName(context))
             put(KEY_SHOW_NEXT_LYRIC_LINE, getShowNextLyricLine(context))
+            put(KEY_LYRICS_ARTWORK_MODE, getLyricsArtworkMode(context))
+            put(KEY_LYRICS_ARTWORK_TEXT_SCALE, getLyricsArtworkTextScale(context).toDouble())
+            put(KEY_LYRICS_ARTWORK_SAFE_WIDTH, getLyricsArtworkSafeWidth(context).toDouble())
+            put(KEY_LYRICS_ARTWORK_LINES_BEFORE, getLyricsArtworkLinesBefore(context))
+            put(KEY_LYRICS_ARTWORK_LINES_AFTER, getLyricsArtworkLinesAfter(context))
             put(KEY_SHOW_SOURCE_APP, getShowSourceApp(context))
             put(KEY_LYRICS_TIMING_OFFSET, getLyricsTimingOffset(context))
             (com.gululu.aamediamate.localhttp.LocalHttpSettings.BOOLEAN_KEYS + setOf("local_http_offset_ms", "local_http_port"))
@@ -99,6 +109,19 @@ object SettingsManager {
             }
             settings.optBooleanOrNull(KEY_SHOW_ALBUM_NAME)?.let { putBoolean(KEY_SHOW_ALBUM_NAME, it) }
             settings.optBooleanOrNull(KEY_SHOW_NEXT_LYRIC_LINE)?.let { putBoolean(KEY_SHOW_NEXT_LYRIC_LINE, it) }
+            settings.optBooleanOrNull(KEY_LYRICS_ARTWORK_MODE)?.let { putBoolean(KEY_LYRICS_ARTWORK_MODE, it) }
+            settings.optFloatOrNull(KEY_LYRICS_ARTWORK_TEXT_SCALE)?.let {
+                putFloat(KEY_LYRICS_ARTWORK_TEXT_SCALE, it)
+            }
+            settings.optFloatOrNull(KEY_LYRICS_ARTWORK_SAFE_WIDTH)?.let {
+                putFloat(KEY_LYRICS_ARTWORK_SAFE_WIDTH, it)
+            }
+            settings.optIntOrNull(KEY_LYRICS_ARTWORK_LINES_BEFORE)?.let {
+                putInt(KEY_LYRICS_ARTWORK_LINES_BEFORE, it)
+            }
+            settings.optIntOrNull(KEY_LYRICS_ARTWORK_LINES_AFTER)?.let {
+                putInt(KEY_LYRICS_ARTWORK_LINES_AFTER, it)
+            }
             settings.optBooleanOrNull(KEY_SHOW_SOURCE_APP)?.let { putBoolean(KEY_SHOW_SOURCE_APP, it) }
             settings.optIntOrNull(KEY_LYRICS_TIMING_OFFSET)?.let { putInt(KEY_LYRICS_TIMING_OFFSET, it) }
             settings.optStringOrNull(KEY_API_KEY)?.let { putString(KEY_API_KEY, it) }
@@ -167,6 +190,41 @@ object SettingsManager {
 
     fun setShowNextLyricLine(context: Context, enabled: Boolean) {
         getPrefs(context).edit() { putBoolean(KEY_SHOW_NEXT_LYRIC_LINE, enabled) }
+    }
+
+    fun getLyricsArtworkMode(context: Context): Boolean =
+        getPrefs(context).getBoolean(KEY_LYRICS_ARTWORK_MODE, false)
+
+    fun setLyricsArtworkMode(context: Context, enabled: Boolean) {
+        getPrefs(context).edit() { putBoolean(KEY_LYRICS_ARTWORK_MODE, enabled) }
+    }
+
+    fun getLyricsArtworkTextScale(context: Context): Float =
+        getPrefs(context).getFloat(KEY_LYRICS_ARTWORK_TEXT_SCALE, 1f)
+
+    fun setLyricsArtworkTextScale(context: Context, value: Float) {
+        getPrefs(context).edit() { putFloat(KEY_LYRICS_ARTWORK_TEXT_SCALE, value) }
+    }
+
+    fun getLyricsArtworkSafeWidth(context: Context): Float =
+        getPrefs(context).getFloat(KEY_LYRICS_ARTWORK_SAFE_WIDTH, 0.58f)
+
+    fun setLyricsArtworkSafeWidth(context: Context, value: Float) {
+        getPrefs(context).edit() { putFloat(KEY_LYRICS_ARTWORK_SAFE_WIDTH, value) }
+    }
+
+    fun getLyricsArtworkLinesBefore(context: Context): Int =
+        getPrefs(context).getInt(KEY_LYRICS_ARTWORK_LINES_BEFORE, 2)
+
+    fun setLyricsArtworkLinesBefore(context: Context, value: Int) {
+        getPrefs(context).edit() { putInt(KEY_LYRICS_ARTWORK_LINES_BEFORE, value) }
+    }
+
+    fun getLyricsArtworkLinesAfter(context: Context): Int =
+        getPrefs(context).getInt(KEY_LYRICS_ARTWORK_LINES_AFTER, 2)
+
+    fun setLyricsArtworkLinesAfter(context: Context, value: Int) {
+        getPrefs(context).edit() { putInt(KEY_LYRICS_ARTWORK_LINES_AFTER, value) }
     }
 
     fun getShowSourceApp(context: Context): Boolean =
@@ -646,6 +704,9 @@ object SettingsManager {
 
     private fun JSONObject.optIntOrNull(key: String): Int? =
         if (has(key) && !isNull(key)) optInt(key) else null
+
+    private fun JSONObject.optFloatOrNull(key: String): Float? =
+        if (has(key) && !isNull(key)) optDouble(key).toFloat() else null
 
     private fun JSONObject.optStringOrNull(key: String): String? =
         if (has(key) && !isNull(key)) optString(key, "") else null

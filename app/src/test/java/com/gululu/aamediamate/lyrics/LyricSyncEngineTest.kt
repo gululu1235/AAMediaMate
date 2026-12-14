@@ -14,7 +14,7 @@ class LyricSyncEngineTest {
 
     @Test fun `middle starts with current line and waits for next`() = runTest {
         val lines = mutableListOf<String>()
-        backgroundScope.launch { LyricSyncEngine.sync(lyrics, 15_000, nowMs = { testScheduler.currentTime }) { line, _ -> lines += line } }
+        backgroundScope.launch { LyricSyncEngine.sync(lyrics, 15_000, nowMs = { testScheduler.currentTime }) { idx, all -> lines += all.getOrNull(idx)?.text.orEmpty() } }
         runCurrent()
         assertEquals(listOf("Second"), lines)
         advanceTimeBy(5_000)
@@ -24,13 +24,13 @@ class LyricSyncEngineTest {
 
     @Test fun `past last line emits last line only`() = runTest {
         val lines = mutableListOf<String>()
-        LyricSyncEngine.sync(lyrics, 30_000, nowMs = { testScheduler.currentTime }) { line, _ -> lines += line }
+        LyricSyncEngine.sync(lyrics, 30_000, nowMs = { testScheduler.currentTime }) { idx, all -> lines += all.getOrNull(idx)?.text.orEmpty() }
         assertEquals(listOf("Third"), lines)
     }
 
     @Test fun `cancellation prevents later metadata updates`() = runTest {
         val lines = mutableListOf<String>()
-        val job = launch { LyricSyncEngine.sync(lyrics, 0, nowMs = { testScheduler.currentTime }) { line, _ -> lines += line } }
+        val job = launch { LyricSyncEngine.sync(lyrics, 0, nowMs = { testScheduler.currentTime }) { idx, all -> lines += all.getOrNull(idx)?.text.orEmpty() } }
         runCurrent()
         job.cancel()
         advanceTimeBy(30_000)
@@ -42,7 +42,7 @@ class LyricSyncEngineTest {
     @Test fun `speed and offset apply to initial selection and subsequent timing`() = runTest {
         val lines = mutableListOf<String>()
         backgroundScope.launch {
-            LyricSyncEngine.sync(lyrics, 10_000, offsetMs = 2_000, playbackSpeed = 2f, nowMs = { testScheduler.currentTime }) { line, _ -> lines += line }
+            LyricSyncEngine.sync(lyrics, 10_000, offsetMs = 2_000, playbackSpeed = 2f, nowMs = { testScheduler.currentTime }) { idx, all -> lines += all.getOrNull(idx)?.text.orEmpty() }
         }
         runCurrent()
         assertEquals(listOf("First"), lines)

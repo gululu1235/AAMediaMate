@@ -14,7 +14,7 @@ object LyricSyncEngine {
         offsetMs: Long = 0L,
         playbackSpeed: Float = 1f,
         nowMs: () -> Long = SystemClock::elapsedRealtime,
-        onLineChanged: (String, String?) -> Unit
+        onLineChanged: (index: Int, lyrics: List<LyricLine>) -> Unit
     ) {
         if (lyrics.isEmpty() || !playbackSpeed.isFinite() || playbackSpeed <= 0f) return
         val startedAt = nowMs()
@@ -24,7 +24,7 @@ object LyricSyncEngine {
             val position = startPositionMs + (nowMs() - startedAt).coerceAtLeast(0) * playbackSpeed.toDouble() - offsetMs
             val index = lyrics.indexOfLast { it.timeSec * 1000.0 <= position }
             if (index != lastIndex) {
-                onLineChanged(lyrics.getOrNull(index)?.text.orEmpty(), lyrics.getOrNull(index + 1)?.text)
+                onLineChanged(index, lyrics)
                 lastIndex = index
             }
             val next = lyrics.getOrNull(index + 1) ?: return
